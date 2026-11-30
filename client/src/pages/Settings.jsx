@@ -5,6 +5,7 @@ import FrameworkPicker from '../components/FrameworkPicker.jsx';
 import { LayoutSettings } from '../components/ExportLayout.jsx';
 import { RiskMethodologySettings } from '../components/RiskMethodology.jsx';
 import BrandSettings from '../components/BrandSettings.jsx';
+import TitlesSettings from '../components/TitlesEditor.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import {
   Card, Loading, ErrorNote, Empty, Badge, Tabs, Field, Select, Modal,
@@ -42,6 +43,7 @@ export default function Settings() {
 
   const tabs = [
     { key: 'organisation', label: t('settingsUi.tabs.organisation'), icon: <IconBuilding width={14} height={14} /> },
+    { key: 'titles', label: t('settingsUi.tabs.titles'), icon: <IconUsers width={14} height={14} /> },
     { key: 'brand', label: t('settingsUi.tabs.brand'), icon: <IconPalette width={14} height={14} /> },
     ...(can('risk:read') ? [{ key: 'risk', label: t('settingsUi.tabs.riskMethodology'), icon: <IconShield width={14} height={14} /> }] : []),
     ...(can('user:manage') ? [{ key: 'users', label: t('settingsUi.tabs.users'), icon: <IconUsers width={14} height={14} /> }] : []),
@@ -63,6 +65,7 @@ export default function Settings() {
         <Tabs tabs={tabs} active={tab} onChange={setTab} />
         <div style={{ padding: 18 }}>
           {tab === 'organisation' && <OrgSettings canEdit={can('settings:write')} />}
+          {tab === 'titles' && <TitlesSettings canEdit={can('settings:write')} />}
           {tab === 'brand' && (
             <>
               <BrandSettings canEdit={can('settings:write')} orgName={org?.org_name || ''} />

@@ -35,6 +35,7 @@ function orgProfile() {
     technology_env: fromJson(row.technology_env, []),
     data_classifications: fromJson(row.data_classifications, []),
     cloud_roles: fromJson(row.cloud_roles, []),
+    titles: fromJson(row.titles, {}),
     applicable_frameworks: row.applicable_frameworks == null ? null : fromJson(row.applicable_frameworks, [])
   };
 }

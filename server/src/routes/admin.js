@@ -12,6 +12,7 @@ import {
 } from '../middleware/auth.js';
 import { asyncHandler, validate, notFound, HttpError } from '../middleware/errors.js';
 import { getOrgProfile, listParam, paginate } from './_shared.js';
+import { titleCatalogue, saveTitles } from '../services/titles.js';
 import { providerInfo } from '../services/ai.js';
 import { PALETTES, FONTS, DEFAULT_BRAND, colourProblem, parseLogo, brandFrom } from '../services/brand.js';
 import { validateKnowledgeBase, DOMAIN_META, FRAMEWORKS } from '../knowledge/index.js';
@@ -404,6 +405,28 @@ router.put('/org/frameworks', requirePermission('settings:write'),
       detail: { codes }
     });
     res.json(getOrgProfile());
+  }));
+
+// ---------------------------------------------------------- job titles -----
+
+/**
+ * The organisation's own titles for the roles, bodies and teams its documents
+ * name. Recorded once, in both languages; every document then uses them, and
+ * a change reaches the documents and records generated earlier.
+ */
+router.get('/titles', asyncHandler(async (req, res) => res.json({ titles: titleCatalogue() })));
+
+const titleValue = z.object({ en: z.string().max(120).optional(), ar: z.string().max(120).optional() });
+router.put('/titles', requirePermission('settings:write'),
+  validate(z.object({ titles: z.record(titleValue) })), asyncHandler(async (req, res) => {
+    if (!q.get('SELECT id FROM org_profile WHERE id = 1')) throw new HttpError(409, 'Set the organisation profile first.');
+    const result = saveTitles(req.body.titles);
+    audit(req, {
+      action: 'settings:titles', entityType: 'org_profile',
+      summary: `Recorded ${Object.keys(result.titles).length} organisation job title(s); ${result.documents.updated} draft document(s) updated, ${result.documents.flagged} published document(s) marked for update`,
+      detail: { titles: result.titles }
+    });
+    res.json({ titles: titleCatalogue(), documents: result.documents, records: result.records });
   }));
 
 // ----------------------------------------------------------- audit log -----
