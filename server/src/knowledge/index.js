@@ -10,7 +10,7 @@
 import { DOMAIN_META, DOMAIN_INDEX, DOMAIN_CATEGORIES, domainName, domainShort, resolveText, unresolvedPlaceholders } from './domains.js';
 import { FRAMEWORKS, REQUIREMENTS, CROSSWALKS, SOURCE_NOTE } from './frameworks.js';
 import { ROLE_LIBRARY, ROLE_INDEX, roleName, roleShort, localisedRole, localisedRoles } from './roles.js';
-import { buildProcedure, splitClauses, STD_ROLES } from './req-helpers.js';
+import { buildProcedure, uniqueKpis, splitClauses, STD_ROLES } from './req-helpers.js';
 import { ACCESS_DOMAINS } from './req-access.js';
 import { OPERATE_DOMAINS } from './req-operate.js';
 import { DATA_DOMAINS } from './req-data.js';
@@ -304,7 +304,7 @@ export function validateKnowledgeBase() {
 
     // A Procedure states how performance is measured, so a control KPI that
     // never reaches it is measured nowhere the operator reads.
-    const withKpi = model.requirements.filter((r) => r.kpi).length;
+    const withKpi = new Set(model.requirements.filter((r) => r.kpi).map((r) => String(r.kpi).trim().toLowerCase())).size;
     if (model.kpisDerived && model.procedure.kpis.length < withKpi) {
       problems.push(
         `${model.key}: the Procedure publishes ${model.procedure.kpis.length} of ${withKpi} control KPIs`
@@ -546,6 +546,9 @@ export function validateKnowledgeBase() {
         problems.push(`${domainKey}: Arabic procedure "${field}" has ${list.length} entries where the English has ${proc[field].length}`);
       }
     }
+    if (proc.scope && (!Array.isArray(arabic.scope) || arabic.scope.length !== proc.scope.length)) {
+      problems.push(`${domainKey}: Arabic procedure "scope" must have ${proc.scope.length} entries like the English`);
+    }
     if (!Array.isArray(arabic.raciActivities)) {
       problems.push(`${domainKey}: Arabic RACI activity names are missing`);
     } else if (arabic.raciActivities.length !== model.raciActivities.length) {
@@ -591,7 +594,7 @@ export function validateKnowledgeBase() {
         if (!before.has(name)) problems.push(`${label}: Arabic adds a {{${name}}} placeholder the English does not have`);
       }
     }
-    const known = new Set(['purpose', 'preconditions', 'inputs', 'outputs', 'escalation', 'records', 'kpis', 'steps', 'raciActivities']);
+    const known = new Set(['purpose', 'scope', 'preconditions', 'inputs', 'outputs', 'escalation', 'records', 'kpis', 'steps', 'raciActivities']);
     for (const field of Object.keys(arabic)) {
       if (!known.has(field)) problems.push(`${domainKey}: Arabic procedure has unknown field "${field}"`);
     }
@@ -766,13 +769,14 @@ export function localisedModel(domainKey, language = 'en') {
       procedure = {
         ...model.procedure,
         purpose: arabicProcedure.purpose || model.procedure.purpose,
+        scope: arabicProcedure.scope || model.procedure.scope,
         preconditions: arabicProcedure.preconditions || model.procedure.preconditions,
         inputs: arabicProcedure.inputs || model.procedure.inputs,
         outputs: arabicProcedure.outputs || model.procedure.outputs,
         escalation: arabicProcedure.escalation || model.procedure.escalation,
         records: arabicProcedure.records || model.procedure.records,
         kpis: model.kpisDerived
-          ? requirements.filter((r) => r.kpi).map((r) => ({ name: r.controlName, target: r.kpi }))
+          ? uniqueKpis(requirements.filter((r) => r.kpi).map((r) => ({ name: r.controlName, target: r.kpi })))
           : arabicProcedure.kpis || model.procedure.kpis,
         steps: model.procedure.steps.map((step, i) => {
           const arabicStep = arabicProcedure.steps[i];

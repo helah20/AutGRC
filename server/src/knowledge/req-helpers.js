@@ -6,6 +6,20 @@
  * Control — the same consistency guarantee the hand-authored domains have.
  */
 
+/**
+ * Two controls measured by the same indicator would print it twice; a
+ * reviewer reads the repeat as a drafting error, and it is one.
+ */
+export function uniqueKpis(kpis) {
+  const seen = new Set();
+  return kpis.filter((k) => {
+    const key = String(k.target).trim().toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function buildProcedure(domainName, seed, requirements) {
   // Every control that carries a KPI publishes it here. The list used to be
   // capped at five, which silently dropped the rest: asset management measured
@@ -13,10 +27,13 @@ export function buildProcedure(domainName, seed, requirements) {
   // performance is measured — simply did not mention the others. A domain that
   // wants process-level indicators of its own states them in the seed instead,
   // and several do; what the cap produced was not a choice, just a truncation.
-  const kpis = requirements
+  const kpis = uniqueKpis(requirements
     .filter((r) => r.kpi)
-    .map((r) => ({ name: r.controlName, target: r.kpi }));
+    .map((r) => ({ name: r.controlName, target: r.kpi })));
   return {
+    // Optional: the activities and assets this Procedure covers, where they are
+    // narrower or more concrete than the Policy scope it inherits.
+    scope: seed.scope || null,
     purpose: seed.purpose || `To define how ${domainName.toLowerCase()} controls are operated, evidenced and reviewed at {{orgName}}.`,
     preconditions: seed.preconditions || [
       `The ${domainName} Policy and Standard are approved and published.`,

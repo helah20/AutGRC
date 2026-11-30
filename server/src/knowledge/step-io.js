@@ -186,11 +186,13 @@ export const STEP_IO = {
     ['The retest schedule or a material change', 'Retest results']
   ],
   secure_sdlc: [
-    ['A project initiation', 'Security requirements and, for critical applications, a threat model'],
-    [null, 'Peer-reviewed code against the secure coding standard'],
-    [null, 'Scan results for code, dependencies and secrets'],
-    [null, 'Dynamic test results on masked data'],
-    [null, 'Release approved at the security gate, or held'],
+    ['A project initiation or a material change', 'Classification, risk level and security requirements'],
+    [null, 'Approved design, with a threat model where the risk level requires it'],
+    [null, 'Independently reviewed code merged to a protected branch'],
+    [null, 'Security gate result for code, dependencies, secrets and configuration'],
+    [null, 'Security test results by risk level, on masked data'],
+    [null, 'Security approval for the release, or the release held'],
+    [null, 'Deployed and verified release, or a rollback'],
     ['Component vulnerabilities after release', 'Remediated components under the vulnerability service levels']
   ],
   physical_security: [

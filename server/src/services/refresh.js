@@ -65,6 +65,14 @@ function snapshot(doc) {
   };
 }
 
+/** The author recorded for a version the platform produced on its own. */
+export const AUTO_AUTHOR = 'AutGRC automatic update';
+
+function nextMinor(current) {
+  const [maj, min] = String(current || '0.1').split('.').map(Number);
+  return `${maj || 0}.${(min || 0) + 1}`;
+}
+
 const humanOwned = (section) => section.locked || section.provenance === 'user_input';
 
 /** Replace a document's generated sections with the rebuilt ones. Returns the count changed. */
@@ -83,13 +91,18 @@ function apply(doc, built, meta, frameworkCodes, user) {
   const removed = existing.filter((s) => !keys.has(s.section_key) && !humanOwned(s));
   if (!changes.length && !removed.length) return 0;
 
-  q.run(
-    `INSERT INTO document_versions (id, document_id, version, snapshot, change_note, change_type, author_id, author_name, created_at)
-     VALUES (?,?,?,?,?,?,?,?,?)`,
-    id('ver'), doc.id, doc.version, toJson(snapshot(doc)),
-    'Before updating to the current knowledge base and document builders', 'regenerated',
-    user?.id || null, user?.name || 'System', at
-  );
+  // Keep the text being replaced, unless a version row already holds it: the
+  // history should not list the same version twice.
+  const held = q.get('SELECT id FROM document_versions WHERE document_id = ? AND version = ?', doc.id, doc.version);
+  if (!held) {
+    q.run(
+      `INSERT INTO document_versions (id, document_id, version, snapshot, change_note, change_type, author_id, author_name, created_at)
+       VALUES (?,?,?,?,?,?,?,?,?)`,
+      id('ver'), doc.id, doc.version, toJson(snapshot(doc)),
+      'Before updating to the current knowledge base and document builders', 'revision',
+      user?.id || null, user?.name || AUTO_AUTHOR, at
+    );
+  }
   for (const s of changes) {
     const old = byKey.get(s.key);
     if (old) {
@@ -106,7 +119,17 @@ function apply(doc, built, meta, frameworkCodes, user) {
   for (const s of removed) q.run('DELETE FROM document_sections WHERE id = ?', s.id);
 
   const nextMeta = { ...meta, frameworks: frameworkCodes, contentRevision: contentRevision(), refreshedAt: at, updateAvailable: false };
-  q.run('UPDATE documents SET title = ?, generation_meta = ?, updated_at = ? WHERE id = ?', built.title || doc.title, toJson(nextMeta), at, doc.id);
+  // The updated text is a new draft version (0.1 -> 0.2, 1.0 -> 1.1), so the
+  // history reads as a sequence rather than one number repeated.
+  const version = nextMinor(doc.version);
+  q.run('UPDATE documents SET title = ?, version = ?, generation_meta = ?, updated_at = ? WHERE id = ?', built.title || doc.title, version, toJson(nextMeta), at, doc.id);
+  q.run(
+    `INSERT INTO document_versions (id, document_id, version, snapshot, change_note, change_type, author_id, author_name, created_at)
+     VALUES (?,?,?,?,?,?,?,?,?)`,
+    id('ver'), doc.id, version, toJson(snapshot(q.get('SELECT * FROM documents WHERE id = ?', doc.id))),
+    'Updated to the current knowledge base and document builders', 'regenerated',
+    user?.id || null, user?.name || AUTO_AUTHOR, at
+  );
   return changes.length + removed.length;
 }
 
