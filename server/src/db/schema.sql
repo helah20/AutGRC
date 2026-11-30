@@ -199,6 +199,7 @@ CREATE TABLE IF NOT EXISTS document_sections (
   source_refs  TEXT,                       -- JSON array of source pointers
   locked       INTEGER NOT NULL DEFAULT 0,
   exported     INTEGER NOT NULL DEFAULT 1,   -- 0: kept in the platform, left out of exported files
+  sync_status  TEXT,                        -- null | needs_translation | machine_translated (services/bilingual.js)
   created_at   TEXT NOT NULL,
   updated_at   TEXT NOT NULL
 );

@@ -94,7 +94,11 @@ const ADDED_COLUMNS = [
   ['controls', 'assessment_note', 'TEXT'],
   // When the platform first linked controls to this requirement from the
   // knowledge base. Set once, so a mapping a person later removes is not put back.
-  ['framework_requirements', 'auto_mapped_at', 'TEXT']
+  ['framework_requirements', 'auto_mapped_at', 'TEXT'],
+  // Whether a section still matches its counterpart in the document's other
+  // language: null when it does, 'needs_translation' when the other was
+  // edited and this one not yet, 'machine_translated' when a model wrote it.
+  ['document_sections', 'sync_status', 'TEXT']
 ];
 
 function applyColumnMigrations() {

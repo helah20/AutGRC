@@ -6,7 +6,7 @@ import { q } from '../db/index.js';
 import { authenticate, requirePermission, audit } from '../middleware/auth.js';
 import { asyncHandler, validate, HttpError } from '../middleware/errors.js';
 import { generatePackage, previewPackage, DOC_TYPE_LABEL } from '../services/generator.js';
-import { DOMAIN_META, DOMAIN_MODELS, FRAMEWORKS, buildParameterSet, ROLE_LIBRARY, arParameterLabel } from '../knowledge/index.js';
+import { DOMAIN_META, DOMAIN_MODELS, FRAMEWORKS, buildParameterSet, ROLE_LIBRARY, arParameterLabel, localisedModel } from '../knowledge/index.js';
 import { requestLanguage } from '../services/localise.js';
 import { providerInfo } from '../services/ai.js';
 import { applicableFrameworkCodes, getOrgProfile, enrichDocuments, assertActiveUser } from './_shared.js';
@@ -88,7 +88,10 @@ const generateSchema = z.object({
   language: z.enum(['en', 'ar']).default('en'),
   // Set when generating the other language version of an existing package, so
   // the two are linked rather than looking like unrelated documents.
-  translationOf: z.string().nullable().optional()
+  translationOf: z.string().nullable().optional(),
+  // Produce the package in both languages at once, linked as one document
+  // each, so the Arabic and English texts are edited and approved together.
+  bilingual: z.boolean().default(true)
 });
 
 router.post('/preview', requirePermission('generate:run'), validate(generateSchema), asyncHandler(async (req, res) => {
@@ -122,17 +125,47 @@ router.post('/generate', requirePermission('generate:run'), validate(generateSch
     translationOf: req.body.translationOf || null
   });
 
+  // The same package in the other language, linked document by document.
+  // Skipped when the domain has no model in that language: an "Arabic"
+  // version that is English text would only look bilingual.
+  let counterpart = null;
+  const otherLanguage = req.body.language === 'ar' ? 'en' : 'ar';
+  if (req.body.bilingual && !req.body.translationOf) {
+    const model = localisedModel(req.body.domainKey, otherLanguage);
+    if (model && model.language === otherLanguage) {
+      counterpart = generatePackage({
+        domainKey: req.body.domainKey,
+        docTypes: req.body.docTypes,
+        frameworkCodes: applicableFrameworkCodes(),
+        org,
+        parameterOverrides: req.body.parameterOverrides,
+        userId: req.user.id,
+        ownerId: req.body.ownerId || req.user.id,
+        approverId: req.body.approverId || null,
+        classification: req.body.classification,
+        provider: providerInfo().provider,
+        language: otherLanguage,
+        translationOf: result.packageId
+      });
+    }
+  }
+
   audit(req, {
     action: 'generate:package', entityType: 'package', entityId: result.packageId,
     summary: `Generated ${result.documents.length} ${req.body.language === 'ar' ? 'Arabic ' : ''}document(s) for ${req.body.domainKey}`,
     detail: {
       domain: req.body.domainKey, docTypes: req.body.docTypes, frameworks: applicableFrameworkCodes(),
-      controls: result.controls, language: req.body.language
+      controls: result.controls, language: req.body.language,
+      bilingual: Boolean(counterpart)
     }
   });
 
   const rows = q.all('SELECT * FROM documents WHERE package_id = ? ORDER BY created_at', result.packageId);
-  res.status(201).json({ ...result, documents: enrichDocuments(rows) });
+  res.status(201).json({
+    ...result,
+    documents: enrichDocuments(rows),
+    bilingual: counterpart ? { packageId: counterpart.packageId, language: otherLanguage, documents: counterpart.documents.length } : null
+  });
 }));
 
 router.get('/packages', asyncHandler(async (req, res) => {

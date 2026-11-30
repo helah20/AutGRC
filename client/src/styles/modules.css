@@ -751,7 +751,7 @@ a.worklist-title:hover { color: var(--accent); }
 .card-gap { margin-top: 14px; }
 .card-gap-b { margin-bottom: 14px; }
 .mbss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-.mbss-card { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; background: var(--surface); }
+.mbss-card { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; background: var(--bg-raised); }
 .mbss-card.selected { border-color: var(--accent); background: var(--accent-soft); }
 .mbss-card input[type=checkbox] { margin-top: 3px; }
 .mbss-card-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
@@ -759,7 +759,7 @@ a.worklist-title:hover { color: var(--accent); }
 /* What a scorecard criterion is losing points to. */
 .scorecard-items { padding: 4px 14px 12px; border-top: 1px dashed var(--border); }
 .scorecard-items ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.scorecard-item { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.scorecard-item { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-raised); }
 .scorecard-item-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .scorecard-quote { display: block; padding-inline-start: 8px; border-inline-start: 2px solid var(--border); color: var(--text-muted, inherit); quotes: none; }
 .scorecard-item-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
@@ -783,3 +783,16 @@ a.worklist-title:hover { color: var(--accent); }
 .risk-matrix-cols { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
 .risk-matrix-tick { display: grid; place-items: center; font-size: 11px; font-weight: 600; color: var(--text-muted); }
 .risk-band-figures { min-width: 64px; text-align: end; font-variant-numeric: tabular-nums; }
+
+/* One document in two languages: the same section in Arabic and English, side by side. */
+.bilingual-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 14px; border: 1px solid var(--border); border-radius: var(--radius, 8px); background: var(--bg-raised); }
+.bilingual-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.bilingual-col { min-width: 0; text-align: start; }
+.bilingual-col + .bilingual-col { border-inline-start: 1px solid var(--border); padding-inline-start: 16px; }
+.bilingual-label { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 12px; font-weight: 600;
+  color: var(--text-muted, #6b7c8f); text-transform: none; }
+@media (max-width: 900px) {
+  .bilingual-grid { grid-template-columns: minmax(0, 1fr); }
+  .bilingual-col + .bilingual-col { border-inline-start: none; padding-inline-start: 0; border-top: 1px solid var(--border); padding-top: 12px; }
+}

@@ -206,6 +206,21 @@ export default {
     blockedTitle: 'Setup is not complete',
     blockedBody: 'An administrator or GRC manager needs to record which frameworks and regulations apply to this organisation before documents can be generated. Ask them to sign in and complete setup.'
   },
+  bilingual: {
+    title: 'Arabic and English',
+    inStep: 'Both language versions are in step.',
+    pendingCount: '{count} section(s) wait for their translation.',
+    sideBySide: 'Show both languages',
+    needsTranslation: 'Awaiting translation',
+    machineTranslated: 'Machine translation, review it',
+    translatedToast: 'The other language was translated automatically. Review it beside this one.',
+    needsTranslationToast: 'Write the same change in the other language, in the column beside it.',
+    translateFromOther: 'Translate',
+    translateFromOtherTitle: 'Translate the text in the other column into this language',
+    translatedReview: 'Translated. Review the wording before saving.',
+    translateFailed: 'Could not translate',
+    empty: 'Not written in this language yet.'
+  },
   generator: {
     adoptedSources: 'Traced to',
     noAdoptedSources: 'No source adopted — this package will carry no framework traceability.',
@@ -213,7 +228,9 @@ export default {
     title: 'Document Generator',
     subtitle: 'Every document in a package renders from one requirement model, so the policy, standard, procedure, RACI and control library state the same commitments by construction.',
     languageTitle: 'Document language',
-    languageSubtitle: 'A policy is approved in a language. The two language versions are separate controlled documents, linked to each other, each with its own lifecycle.',
+    languageSubtitle: 'Arabic and English are produced together as one document in two languages: an edit to a section reaches the same section in the other language, and both move through review and approval together.',
+    languageBoth: 'Arabic and English',
+    languageBothHint: 'Opens in your interface language; the other language version is created and linked at the same time.',
     noArabicModel: 'This domain has no Arabic requirement model',
     noArabicModelBody: 'The package will be generated in English. Framework references and the document structure are unaffected; only the wording falls back.',
     generatedIn: 'Generated in {language}'

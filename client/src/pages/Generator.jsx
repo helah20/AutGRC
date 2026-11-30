@@ -43,6 +43,9 @@ export default function Generator() {
   const [classification, setClassification] = useState('internal');
   // Generated in whichever language the reader is working in by default.
   const [docLanguage, setDocLanguage] = useState(language);
+  // By default the package is written in both languages, linked section by
+  // section; the reader's language is the one they open first.
+  const [bilingual, setBilingual] = useState(true);
   const [ownerId, setOwnerId] = useState('');
   const [approverId, setApproverId] = useState('');
   const [overrides, setOverrides] = useState({});
@@ -140,7 +143,7 @@ export default function Generator() {
       const res = await api.post('/generator/generate', {
         domainKey, docTypes, parameterOverrides: changedOverrides(),
         classification, ownerId: ownerId || null, approverId: approverId || null,
-        language: docLanguage
+        language: docLanguage, bilingual
       });
       toast.success(
         t('generatorUi.generatedToast', { count: res.documents.length }),
@@ -248,15 +251,25 @@ export default function Generator() {
 
           <Card title={t('generator.languageTitle')} subtitle={t('generator.languageSubtitle')}>
             <div className="checkbox-row">
-              {[{ code: 'en', label: 'English' }, { code: 'ar', label: 'العربية' }].map((opt) => (
-                <label key={opt.code} lang={opt.code}
-                  className={`checkbox-chip ${docLanguage === opt.code ? 'on' : ''}`}>
-                  <input type="radio" name="doc-language" checked={docLanguage === opt.code}
-                    onChange={() => setDocLanguage(opt.code)} />
-                  {opt.label}
-                </label>
-              ))}
+              {[
+                { code: 'both', label: t('generator.languageBoth') },
+                { code: 'ar', label: 'العربية' },
+                { code: 'en', label: 'English' }
+              ].map((opt) => {
+                const on = opt.code === 'both' ? bilingual : !bilingual && docLanguage === opt.code;
+                return (
+                  <label key={opt.code} lang={opt.code === 'both' ? undefined : opt.code}
+                    className={`checkbox-chip ${on ? 'on' : ''}`}>
+                    <input type="radio" name="doc-language" checked={on}
+                      onChange={() => {
+                        if (opt.code === 'both') { setBilingual(true); setDocLanguage(language); } else { setBilingual(false); setDocLanguage(opt.code); }
+                      }} />
+                    {opt.label}
+                  </label>
+                );
+              })}
             </div>
+            {bilingual && <p className="tiny muted" style={{ marginTop: 8, marginBottom: 0 }}>{t('generator.languageBothHint')}</p>}
             {/* An untranslated domain would silently produce English, so the
                 wizard says so before the package is built rather than after. */}
             {docLanguage === 'ar' && domainDetail && preview && preview.fullyTranslated === false && (
