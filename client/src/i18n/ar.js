@@ -18,6 +18,8 @@ export default {
   },
 
   nav: {
+    showAll: 'عرض كل الأقسام',
+    showSimple: 'القائمة المبسّطة',
     mbss: 'خطوط الأساس (MBSS)',
     help: 'المساعدة',
     docs: 'دليل المنصة',
@@ -861,6 +863,7 @@ export default {
     daysLeft: { zero: 'اليوم', one: 'يوم', two: 'يومان', few: '{count} أيام', many: '{count} يوماً', other: '{count} يوم' },
     title: 'لوحة معلومات الحوكمة',
     loading: 'جارٍ تحميل وضع الحوكمة…',
+    summarySimple: '{org}: {documents} وثيقة حوكمة.',
     summary: '{org} — الوضع الحالي عبر {documents} وثيقة حوكمة و{controls} ضابطاً و{requirements} متطلباً مُفهرساً من الأطر المرجعية.',
     generate: 'توليد وثائق',
     reports: 'التقارير',
