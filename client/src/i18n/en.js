@@ -208,6 +208,25 @@ export default {
     blockedTitle: 'Setup is not complete',
     blockedBody: 'An administrator or GRC manager needs to record which frameworks and regulations apply to this organisation before documents can be generated. Ask them to sign in and complete setup.'
   },
+  demoData: {
+    title: 'Demonstration data',
+    subtitle: 'The platform was set up with an imaginary organisation\'s programme so you could see how it works. Its documents, risks, findings, evidence and assessments are invented, so every figure built on them is too.',
+    none: 'There is no demonstration data. Every figure counts your organisation\'s own documents and records.',
+    removeDocuments: 'Demonstration documents',
+    removeControls: 'Controls of undocumented domains',
+    removeRisks: 'Risks',
+    removeFindings: 'Findings and corrective actions',
+    removeEvidence: 'Placeholder evidence files',
+    keep: 'Kept: your {documents} document(s), the {controls} control(s) they rely on (reset to not yet assessed), {users} user account(s), your organisation profile, job titles and the framework catalogue.',
+    remove: 'Remove demonstration data',
+    confirmTitle: 'Remove the demonstration data?',
+    confirmBody: 'The demonstration documents and their invented risks, findings, evidence and assessments are deleted permanently. Your own documents, users, settings and the framework catalogue are kept.',
+    removed: 'Demonstration data removed. The figures now count your own work.',
+    failed: 'Could not remove the demonstration data',
+    dashboardTitle: 'These figures include demonstration data',
+    dashboardBody: 'The platform still holds the imaginary organisation it was set up with, so these numbers are not yours.',
+    dashboardLink: 'Remove it in Settings, System'
+  },
   titles: {
     title: 'Job titles',
     subtitle: 'The titles your documents name, in Arabic and English. Every document uses what you record here, and a change reaches documents already generated: drafts are updated, published documents are marked as having an update.',

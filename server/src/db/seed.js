@@ -29,6 +29,9 @@ import { indexFrameworkRequirement } from '../services/search.js';
 import { reviewDomain } from '../services/review.js';
 
 const force = process.argv.includes('--force');
+// --empty: the catalogue, the organisation and the accounts, without the
+// demonstration organisation's documents and invented results.
+const empty = process.argv.includes('--empty');
 
 // --------------------------------------------------------------- sources ---
 
@@ -805,7 +808,7 @@ export function seedEvidence() {
   return rows.length;
 }
 
-export function runSeed({ quiet = false } = {}) {
+export function runSeed({ quiet = false, demo = true } = {}) {
   const log = quiet ? () => {} : (...a) => console.log(...a);
   const problems = validateKnowledgeBase();
   if (problems.length) {
@@ -824,6 +827,15 @@ export function runSeed({ quiet = false } = {}) {
   log('Seeding users…');
   const users = seedUsers();
   log(`  ${q.get('SELECT COUNT(*) AS n FROM users').n} users`);
+
+  if (!demo) {
+    log('No demonstration data: the platform starts with the organisation\'s own documents only.');
+    return {
+      frameworks: q.get('SELECT COUNT(*) AS n FROM frameworks').n,
+      documents: 0, controls: 0, evidence: 0, findings: 0, risks: 0, actions: 0,
+      users: q.get('SELECT COUNT(*) AS n FROM users').n
+    };
+  }
 
   log('Generating demo governance packages…');
   const packages = seedDemoPackages(users, org);
@@ -897,7 +909,7 @@ if (isMain) {
     console.log(`Database already contains ${existing} documents. Re-run with --force to seed anyway.`);
     process.exit(0);
   }
-  const summary = runSeed();
+  const summary = runSeed({ demo: !empty });
   console.log('\nSeed complete:', summary);
   console.log('\nSign in with any of these accounts:');
   for (const u of DEMO_USERS) console.log(`  ${u.email.padEnd(24)} ${u.role.padEnd(14)} ${u.job_title}`);

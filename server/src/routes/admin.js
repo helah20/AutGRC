@@ -13,6 +13,7 @@ import {
 import { asyncHandler, validate, notFound, HttpError } from '../middleware/errors.js';
 import { getOrgProfile, listParam, paginate } from './_shared.js';
 import { titleCatalogue, saveTitles } from '../services/titles.js';
+import { demoSummary, removeDemoData } from '../services/demo-data.js';
 import { providerInfo } from '../services/ai.js';
 import { PALETTES, FONTS, DEFAULT_BRAND, colourProblem, parseLogo, brandFrom } from '../services/brand.js';
 import { validateKnowledgeBase, DOMAIN_META, FRAMEWORKS } from '../knowledge/index.js';
@@ -406,6 +407,25 @@ router.put('/org/frameworks', requirePermission('settings:write'),
     });
     res.json(getOrgProfile());
   }));
+
+// --------------------------------------------------- demonstration data -----
+
+/**
+ * The demonstration organisation's documents and invented results, and
+ * removing them so the platform counts only the organisation's own work.
+ */
+router.get('/demo-data', requirePermission('settings:write'), asyncHandler(async (req, res) => res.json(demoSummary())));
+
+router.delete('/demo-data', requirePermission('settings:write'), asyncHandler(async (req, res) => {
+  const result = removeDemoData();
+  if (!result.removed) throw new HttpError(409, 'There is no demonstration data to remove.');
+  audit(req, {
+    action: 'settings:demo_data_removed', entityType: 'org_profile',
+    summary: `Removed the demonstration data: ${result.remove.documents} documents, ${result.remove.controls} controls, ${result.remove.risks} risks, ${result.remove.findings} findings`,
+    detail: result
+  });
+  res.json(result);
+}));
 
 // ---------------------------------------------------------- job titles -----
 

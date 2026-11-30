@@ -80,6 +80,16 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {data.demoData && (
+        <div className="callout" data-callout="note">
+          <strong>{t('demoData.dashboardTitle')}</strong>
+          <p style={{ marginBottom: 0 }}>
+            {t('demoData.dashboardBody')}{' '}
+            {can('settings:write') && <Link to="/settings?tab=system">{t('demoData.dashboardLink')}</Link>}
+          </p>
+        </div>
+      )}
+
       {(k.overdue > 0 || k.criticalFindings > 0) && (
         <div className="grid grid-2" style={{ marginBottom: 14 }}>
           {k.overdue > 0 && (

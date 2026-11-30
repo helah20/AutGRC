@@ -9,6 +9,7 @@
  *   node scripts/setup.mjs --reset     rebuild the demonstration data (destructive)
  *   node scripts/setup.mjs --reset -y  the same, without the confirmation prompt
  *   node scripts/setup.mjs --no-build  skip the client build (dev mode only)
+ *   node scripts/setup.mjs --reset --empty  start without the demonstration data
  */
 
 import { execSync } from 'node:child_process';
@@ -23,6 +24,7 @@ const args = new Set(process.argv.slice(2));
 const reset = args.has('--reset');
 const skipBuild = args.has('--no-build');
 const assumeYes = args.has('--yes') || args.has('-y');
+const empty = args.has('--empty');
 
 const c = {
   reset: '\x1b[0m', bold: '\x1b[1m', dim: '\x1b[2m',
@@ -154,7 +156,7 @@ if (existsSync(dbFile) && !reset) {
     }
     ok('Previous database removed');
   }
-  run('npm run seed', 'Seeding');
+  run(empty ? 'npm run seed -- --empty' : 'npm run seed', 'Seeding');
   ok('Demonstration data created');
 }
 
