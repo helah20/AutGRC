@@ -43,6 +43,13 @@ export default function DocumentDetail() {
 
   const { data, loading, error, reload } = useFetch(`/documents/${id}`);
   const { data: directory } = useFetch('/admin/directory');
+  // The same document in its other language, shown and edited beside this one.
+  const counterpartId = data?.bilingual?.counterpartId || null;
+  const { data: counterpartData, reload: reloadCounterpart } = useFetch(counterpartId ? `/documents/${counterpartId}` : null, [counterpartId]);
+  const [sideBySide, setSideBySide] = useState(() => {
+    try { return localStorage.getItem('autgrc.sideBySide') !== '0'; } catch { return true; }
+  });
+  const [editingCounterpart, setEditingCounterpart] = useState(null);
   const [tab, setTab] = useState('content');
   const [editing, setEditing] = useState(null);
   const [transitions, setTransitions] = useState([]);
@@ -82,15 +89,47 @@ export default function DocumentDetail() {
 
   const saveSection = useCallback(async (sectionId, html) => {
     try {
-      await api.put(`/documents/${id}/sections/${sectionId}`, { body: html });
-      toast.success(t('documentDetailUi.sectionSaved'));
+      const res = await api.put(`/documents/${id}/sections/${sectionId}`, { body: html });
+      // Say what happened to the same section in the other language.
+      if (res.counterpart === 'translated') toast.success(t('documentDetailUi.sectionSaved'), t('bilingual.translatedToast'));
+      else if (res.counterpart === 'needs_translation') toast.info(t('documentDetailUi.sectionSaved'), t('bilingual.needsTranslationToast'));
+      else toast.success(t('documentDetailUi.sectionSaved'));
       setEditing(null);
       reload();
+      if (res.counterpart) reloadCounterpart();
     } catch (err) {
       toast.error(t('documentDetailUi.couldNotSave'), err.message);
       throw err;
     }
-  }, [id, reload, toast, t]);
+  }, [id, reload, reloadCounterpart, toast, t]);
+
+  /** Save the other language's text of a section, from this document. */
+  const saveCounterpart = useCallback(async (sectionId, html) => {
+    try {
+      await api.put(`/documents/${id}/sections/${sectionId}`, { counterpartBody: html });
+      toast.success(t('documentDetailUi.sectionSaved'));
+      setEditingCounterpart(null);
+      reload();
+      reloadCounterpart();
+    } catch (err) {
+      toast.error(t('documentDetailUi.couldNotSave'), err.message);
+      throw err;
+    }
+  }, [id, reload, reloadCounterpart, toast, t]);
+
+  async function translateSection(sectionId, sourceHtml) {
+    setAiBusy(true);
+    try {
+      const res = await api.post(`/documents/${id}/sections/${sectionId}/translate`, { body: sourceHtml });
+      toast.info(t('bilingual.translatedReview'));
+      return res.html;
+    } catch (err) {
+      toast.error(t('bilingual.translateFailed'), err.message);
+      return null;
+    } finally {
+      setAiBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!data?.document) return;
@@ -413,6 +452,32 @@ export default function DocumentDetail() {
         </div>
       )}
 
+      {data.bilingual && (
+        <div className="bilingual-bar">
+          <span>
+            <strong>{t('bilingual.title')}</strong>{' '}
+            <span className="muted">
+              {data.bilingual.pending + data.bilingual.pendingInCounterpart > 0
+                ? t('bilingual.pendingCount', { count: data.bilingual.pending + data.bilingual.pendingInCounterpart })
+                : t('bilingual.inStep')}
+            </span>
+          </span>
+          <span className="row-tight">
+            <Link className="btn btn-ghost btn-sm" to={`/documents/${data.bilingual.counterpartId}`}>
+              {t('documentDetailUi.openVersion', { language: t(data.bilingual.language === 'ar' ? 'documentDetailUi.languageArabic' : 'documentDetailUi.languageEnglish') })}
+            </Link>
+            <label className="checkbox-chip on" style={{ cursor: 'pointer' }}>
+              <input type="checkbox" checked={sideBySide}
+                onChange={(e) => {
+                  setSideBySide(e.target.checked);
+                  try { localStorage.setItem('autgrc.sideBySide', e.target.checked ? '1' : '0'); } catch { /* per-viewer convenience only */ }
+                }} />
+              {t('bilingual.sideBySide')}
+            </label>
+          </span>
+        </div>
+      )}
+
       <Card flush>
         <Tabs tabs={tabs} active={tab} onChange={setTab} />
 
@@ -435,6 +500,8 @@ export default function DocumentDetail() {
                     ) : <h3>{section.heading}</h3>}
                     {section.exported === 0 && <Badge tone="neutral">{t('documentDetailUi.hiddenFromFile')}</Badge>}
                     <ProvenanceTag provenance={section.provenance} />
+                    {section.sync_status === 'needs_translation' && <Badge tone="warning">{t('bilingual.needsTranslation')}</Badge>}
+                    {section.sync_status === 'machine_translated' && <Badge tone="info">{t('bilingual.machineTranslated')}</Badge>}
                     {editable && editing !== section.id && renaming?.id !== section.id && (
                       <span className="doc-section-tools">
                         <button className="btn btn-ghost btn-sm" onClick={() => setEditing(section.id)}>
@@ -462,38 +529,80 @@ export default function DocumentDetail() {
                     )}
                   </div>
 
-                  {editing === section.id ? (
-                    <RichTextEditor
-                      value={section.body}
-                      busy={aiBusy}
-                      onCancel={() => setEditing(null)}
-                      onSave={(html) => saveSection(section.id, html)}
-                      aiActions={can('ai:use') ? [
-                        { label: t('documentDetailUi.aiImprove'), title: t('documentDetailUi.aiImproveTitle'), run: (html) => aiRewrite(html, 'improve') },
-                        { label: t('documentDetailUi.aiFormalise'), title: t('documentDetailUi.aiFormaliseTitle'), run: (html) => aiRewrite(html, 'formalise') },
-                        { label: t('documentDetailUi.aiShorten'), title: t('documentDetailUi.aiShortenTitle'), run: (html) => aiRewrite(html, 'shorten') }
-                      ] : undefined}
-                    />
-                  ) : (
-                    <>
-                      <Prose html={section.body} />
-                      {section.source_refs?.length > 0 && (
-                        <details style={{ marginTop: 8 }}>
-                          <summary className="tiny muted" style={{ cursor: 'pointer' }}>
-                            {t('documentDetailUi.sourceRefCount', { count: section.source_refs.length })}
-                          </summary>
-                          <div className="row-tight" style={{ marginTop: 6, flexWrap: 'wrap' }}>
-                            {section.source_refs.filter((r) => r.type === 'framework').map((r, j) => (
-                              <span key={j} className="pill mono">{r.framework} {r.ref}</span>
-                            ))}
-                            {section.source_refs.filter((r) => r.type === 'parameter').map((r, j) => (
-                              <span key={`p${j}`} className="pill">{t('documentDetailUi.valueRef', { name: r.name })}</span>
-                            ))}
+                  {(() => {
+                    const own = (
+                      <>
+                    {editing === section.id ? (
+                      <RichTextEditor
+                        value={section.body}
+                        busy={aiBusy}
+                        onCancel={() => setEditing(null)}
+                        onSave={(html) => saveSection(section.id, html)}
+                        aiActions={can('ai:use') ? [
+                          { label: t('documentDetailUi.aiImprove'), title: t('documentDetailUi.aiImproveTitle'), run: (html) => aiRewrite(html, 'improve') },
+                          { label: t('documentDetailUi.aiFormalise'), title: t('documentDetailUi.aiFormaliseTitle'), run: (html) => aiRewrite(html, 'formalise') },
+                          { label: t('documentDetailUi.aiShorten'), title: t('documentDetailUi.aiShortenTitle'), run: (html) => aiRewrite(html, 'shorten') }
+                        ] : undefined}
+                      />
+                    ) : (
+                      <>
+                        <Prose html={section.body} />
+                        {section.source_refs?.length > 0 && (
+                          <details style={{ marginTop: 8 }}>
+                            <summary className="tiny muted" style={{ cursor: 'pointer' }}>
+                              {t('documentDetailUi.sourceRefCount', { count: section.source_refs.length })}
+                            </summary>
+                            <div className="row-tight" style={{ marginTop: 6, flexWrap: 'wrap' }}>
+                              {section.source_refs.filter((r) => r.type === 'framework').map((r, j) => (
+                                <span key={j} className="pill mono">{r.framework} {r.ref}</span>
+                              ))}
+                              {section.source_refs.filter((r) => r.type === 'parameter').map((r, j) => (
+                                <span key={`p${j}`} className="pill">{t('documentDetailUi.valueRef', { name: r.name })}</span>
+                              ))}
+                            </div>
+                          </details>
+                        )}
+                      </>
+                    )}
+                      </>
+                    );
+                    const other = sideBySide && counterpartData ? counterpartData.sections.find((x) => x.section_key === section.section_key) : null;
+                    if (!sideBySide || !counterpartData) return own;
+                    const otherLang = counterpartData.document.language;
+                    return (
+                      <div className="bilingual-grid">
+                        <div className="bilingual-col" lang={doc.language} dir={doc.language === 'ar' ? 'rtl' : 'ltr'}>
+                          <div className="bilingual-label">{t(doc.language === 'ar' ? 'documentDetailUi.languageArabic' : 'documentDetailUi.languageEnglish')}</div>
+                          {own}
+                        </div>
+                        <div className="bilingual-col" lang={otherLang} dir={otherLang === 'ar' ? 'rtl' : 'ltr'}>
+                          <div className="bilingual-label">
+                            {t(otherLang === 'ar' ? 'documentDetailUi.languageArabic' : 'documentDetailUi.languageEnglish')}
+                            {other?.sync_status === 'needs_translation' && <Badge tone="warning">{t('bilingual.needsTranslation')}</Badge>}
+                            {other?.sync_status === 'machine_translated' && <Badge tone="info">{t('bilingual.machineTranslated')}</Badge>}
+                            {editable && editingCounterpart !== section.section_key && (
+                              <button className="btn btn-ghost btn-sm" onClick={() => setEditingCounterpart(section.section_key)}>
+                                <IconEdit width={13} height={13} />{t('documentDetailUi.edit')}
+                              </button>
+                            )}
                           </div>
-                        </details>
-                      )}
-                    </>
-                  )}
+                          {editingCounterpart === section.section_key ? (
+                            <RichTextEditor
+                              value={other?.body || ''}
+                              busy={aiBusy}
+                              onCancel={() => setEditingCounterpart(null)}
+                              onSave={(html) => saveCounterpart(section.id, html)}
+                              aiActions={can('ai:use') ? [
+                                { label: t('bilingual.translateFromOther'), title: t('bilingual.translateFromOtherTitle'), run: () => translateSection(section.id, section.body) }
+                              ] : undefined}
+                            />
+                          ) : other?.body
+                            ? <Prose html={other.body} />
+                            : <p className="muted tiny">{t('bilingual.empty')}</p>}
+                        </div>
+                      </div>
+                    );
+                  })()}
                   {editable && (
                     <AddSectionRow open={adding === section.id} heading={newHeading} onHeading={setNewHeading}
                       onOpen={() => { setAdding(section.id); setNewHeading(''); }} onCancel={() => setAdding(null)} onAdd={addSection} />

@@ -416,3 +416,32 @@ export async function draftSection({ domainKey, docType, sectionKey, heading, in
   recordRun({ kind: 'generate', scopeType: 'document', scopeId, input: { sectionKey, heading }, output: { length: result.html.length }, durationMs: Date.now() - started, userId, provider: 'builtin', model: 'builtin-knowledge-engine' });
   return result;
 }
+
+// ----------------------------------------------------------- translation --
+
+/**
+ * Translate a section into the other document language, keeping its HTML
+ * structure. Returns null when no language model is configured: the
+ * platform's own engine writes both languages from its knowledge base, but it
+ * cannot translate text a person wrote, so the caller marks that text as
+ * awaiting translation instead of guessing.
+ */
+export async function translateHtml({ html, to, userId = null, scopeId = null }) {
+  if (activeProvider() !== 'anthropic' || !html) return null;
+  const started = Date.now();
+  const target = to === 'ar' ? 'Modern Standard Arabic, in the formal register of Saudi governance documents' : 'British English, in a formal corporate register';
+  try {
+    const raw = await callClaude({
+      system: 'You translate cybersecurity governance documents. Translate faithfully: keep every obligation, value, number, role, reference identifier (for example NCA-ECC 2-2-1) and {{placeholder}} exactly, add nothing and omit nothing. Keep the HTML tags and their structure unchanged and translate only the text. Return only the translated HTML.',
+      maxTokens: 8000,
+      messages: [{ role: 'user', content: `Translate into ${target}:\n\n${html}` }]
+    });
+    const out = String(raw || '').replace(/^```(?:html)?\s*|```\s*$/g, '').trim();
+    if (!out) return null;
+    recordRun({ kind: 'translate', scopeType: 'document', scopeId, input: { to, length: html.length }, output: { length: out.length }, durationMs: Date.now() - started, userId, provider: 'anthropic', model: config.ai.model });
+    return sanitiseHtml(out);
+  } catch (err) {
+    recordRun({ kind: 'translate', scopeType: 'document', scopeId, input: { to }, output: { error: err.message }, durationMs: Date.now() - started, status: 'fallback', userId, provider: 'anthropic', model: config.ai.model });
+    return null;
+  }
+}

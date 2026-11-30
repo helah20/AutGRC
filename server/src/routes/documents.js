@@ -16,6 +16,11 @@ import { CRITERIA, KRI_THRESHOLDS, assessmentOf, compareBases } from '../service
 import { reviewDocument } from '../services/review.js';
 import { padNumber } from '../utils/ids.js';
 import { refreshDocument } from '../services/refresh.js';
+import {
+  counterpartOf, propagateSectionEdit, mirrorSectionAdd, mirrorSectionRemove, mirrorSectionOrder,
+  mirrorTransition, pendingTranslations
+} from '../services/bilingual.js';
+import { translateHtml } from '../services/ai.js';
 
 const router = express.Router();
 router.use(authenticate);
@@ -175,9 +180,14 @@ router.get('/:id', asyncHandler(async (req, res) => {
     doc.id, doc.id, doc.translation_of || '', doc.translation_of || ''
   );
 
+  const counterpart = counterpartOf(doc);
   res.json({
     document: enrichDocument(doc),
     otherLanguages,
+    // The same document in the other language, edited alongside this one.
+    bilingual: counterpart
+      ? { counterpartId: counterpart.id, language: counterpart.language, pending: pendingTranslations(doc.id), pendingInCounterpart: pendingTranslations(counterpart.id) }
+      : null,
     sections: loadSections(doc.id),
     flow,
     links,
@@ -298,7 +308,9 @@ const sectionSchema = z.object({
   body: z.string().max(400000).optional(),
   provenance: z.string().max(60).optional(),
   // Kept in the platform but left out of exported files.
-  exported: z.boolean().optional()
+  exported: z.boolean().optional(),
+  // The same section in the document's other language, written by the editor.
+  counterpartBody: z.string().max(400000).optional()
 });
 
 /**
@@ -323,9 +335,10 @@ router.put('/:id/sections/:sectionId', requirePermission('document:update'), val
 
   const heading = req.body.heading ?? section.heading;
   const body = req.body.body !== undefined ? sanitiseHtml(req.body.body) : section.body;
-  // A human edit changes the provenance: it is no longer purely generated.
-  const provenance = req.body.provenance
-    ?? (req.body.body !== undefined && section.provenance === 'ai_recommendation' ? 'user_input' : section.provenance);
+  // A human edit changes the provenance: it is no longer the generated text,
+  // and a later refresh from the knowledge base must keep it.
+  const bodyChanged = req.body.body !== undefined && sanitiseHtml(req.body.body) !== section.body;
+  const provenance = req.body.provenance ?? (bodyChanged ? 'user_input' : section.provenance);
 
   const exported = req.body.exported === undefined ? section.exported : (req.body.exported ? 1 : 0);
   q.run(
@@ -336,7 +349,32 @@ router.put('/:id/sections/:sectionId', requirePermission('document:update'), val
   indexDocument(doc, loadSections(doc.id));
   audit(req, { action: 'section:update', entityType: 'document', entityId: doc.id, summary: `Edited "${heading}" in ${doc.reference}` });
 
-  res.json({ section: { ...q.get('SELECT * FROM document_sections WHERE id = ?', section.id), source_refs: fromJson(section.source_refs, []) } });
+  // The same section in the other language follows the edit.
+  let counterpart = null;
+  if (bodyChanged || req.body.counterpartBody !== undefined) {
+    counterpart = await propagateSectionEdit({ doc, section, body, counterpartBody: req.body.counterpartBody, user: req.user });
+    const other = counterpartOf(doc);
+    if (other) indexDocument(other, loadSections(other.id));
+  }
+
+  res.json({ section: { ...q.get('SELECT * FROM document_sections WHERE id = ?', section.id), source_refs: fromJson(section.source_refs, []) }, counterpart });
+}));
+
+/**
+ * A translation of one section into the document's other language, for the
+ * editor to review before saving. Needs a configured language model.
+ */
+router.post('/:id/sections/:sectionId/translate', requirePermission('document:update'), validate(z.object({
+  body: z.string().max(400000).optional()
+})), asyncHandler(async (req, res) => {
+  const doc = q.get('SELECT * FROM documents WHERE id = ?', req.params.id);
+  if (!doc) throw notFound('Document');
+  const section = q.get('SELECT * FROM document_sections WHERE id = ? AND document_id = ?', req.params.sectionId, doc.id);
+  if (!section) throw notFound('Section');
+  const to = (doc.language || 'en') === 'ar' ? 'en' : 'ar';
+  const html = await translateHtml({ html: req.body.body ?? section.body, to, userId: req.user.id, scopeId: doc.id });
+  if (!html) throw new HttpError(409, 'Automatic translation needs a language model. Write the other language yourself, or configure one under Settings.');
+  res.json({ html, language: to });
 }));
 
 router.post('/:id/sections', requirePermission('document:update'), validate(z.object({
@@ -371,6 +409,8 @@ router.post('/:id/sections', requirePermission('document:update'), validate(z.ob
     );
   })();
   q.run('UPDATE documents SET updated_at = ? WHERE id = ?', at, doc.id);
+  const afterKey = req.body.after ? q.get('SELECT section_key FROM document_sections WHERE id = ?', req.body.after)?.section_key : null;
+  mirrorSectionAdd({ doc, sectionKey: req.body.section_key, heading: req.body.heading, afterKey });
   indexDocument(doc, loadSections(doc.id));
   audit(req, { action: 'section:create', entityType: 'document', entityId: doc.id, summary: `Added section "${req.body.heading}" to ${doc.reference}` });
   res.status(201).json({ section: q.get('SELECT * FROM document_sections WHERE id = ?', sectionId) });
@@ -384,6 +424,7 @@ router.delete('/:id/sections/:sectionId', requirePermission('document:update'), 
   if (section.locked) throw new HttpError(409, 'This section is locked and cannot be removed.');
   assertStructureEditable(doc);
   q.run('DELETE FROM document_sections WHERE id = ?', section.id);
+  mirrorSectionRemove({ doc, sectionKey: section.section_key });
   q.run('UPDATE documents SET updated_at = ? WHERE id = ?', nowIso(), doc.id);
   indexDocument(doc, loadSections(doc.id));
   audit(req, { action: 'section:delete', entityType: 'document', entityId: doc.id, summary: `Removed section "${section.heading}" from ${doc.reference}` });
@@ -398,6 +439,7 @@ router.post('/:id/sections/reorder', requirePermission('document:update'), valid
     req.body.order.forEach((sectionId, i) => {
       q.run('UPDATE document_sections SET position = ? WHERE id = ? AND document_id = ?', i, sectionId, doc.id);
     });
+    mirrorSectionOrder({ doc });
   })();
   audit(req, { action: 'section:reorder', entityType: 'document', entityId: doc.id, summary: `Reordered sections in ${doc.reference}` });
   res.json({ sections: loadSections(doc.id) });
@@ -455,6 +497,15 @@ router.post('/:id/transition', requirePermission('document:read'), validate(z.ob
     if (major) {
       recordVersion(doc.id, { version, note: req.body.comment || `Published as version ${version}`, type: 'published', user: req.user });
     }
+    // The other language moves with it, so the two are never at different stages.
+    const other = mirrorTransition({
+      doc, from: doc.status, to: req.body.to,
+      fields: { version, effective_date: effective, review_date: reviewDate, retired_date: req.body.to === 'retired' ? at.slice(0, 10) : null, updated_at: at },
+      approval: { action: TRANSITION_ACTION[req.body.to] || req.body.to, actorId: req.user.id, actorName: req.user.name, actorRole: req.user.role, comment: req.body.comment || null }
+    });
+    if (other && major) {
+      recordVersion(other.id, { version, note: req.body.comment || `Published as version ${version}`, type: 'published', user: req.user });
+    }
   })();
 
   const updated = q.get('SELECT * FROM documents WHERE id = ?', doc.id);
@@ -482,7 +533,20 @@ router.post('/:id/refresh', requirePermission('document:update'), asyncHandler(a
   const doc = q.get('SELECT * FROM documents WHERE id = ?', req.params.id);
   if (!doc) throw notFound('Document');
   if (doc.status === 'approved') throw new HttpError(409, 'Publish or return the approved document before updating it.');
+  // The other language takes the same update, so the two stay in step.
+  const counterpart = counterpartOf(doc);
   const result = refreshDocument(doc.id, req.user);
+  if (counterpart && counterpart.status === doc.status) {
+    refreshDocument(counterpart.id, req.user);
+    if (counterpart.status === 'published') {
+      q.run(
+        `INSERT INTO document_approvals (id, document_id, action, from_status, to_status, actor_id, actor_name, actor_role, comment, created_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        id('apr'), counterpart.id, 'reopened', 'published', 'under_revision', req.user.id, req.user.name, req.user.role,
+        'Opened to apply the updated content', nowIso()
+      );
+    }
+  }
   if (result.error === 'retired') throw new HttpError(409, 'A retired document is a record and is not updated.');
   if (result.error === 'not_generated') throw new HttpError(409, 'Only a generated document can be updated from the knowledge base.');
   if (doc.status === 'published') {
