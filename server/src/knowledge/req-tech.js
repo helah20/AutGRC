@@ -1271,13 +1271,13 @@ export const TECH_DOMAINS = {
     requirements: [
       { key: 'secure_development', title: 'Secure development lifecycle',
         policy: 'Security shall be integrated into each phase of the development lifecycle for software developed by or for {{orgName}}.',
-        standard: 'The lifecycle shall define security activities for requirements, design, implementation, testing, release and maintenance, including threat modelling for critical applications and secure coding standards per language. Developers shall complete secure development training {{trainingFrequency}}.',
+        standard: 'The lifecycle shall define security activities for requirements, design, implementation, testing, release and maintenance, including threat modelling for applications rated High or Critical and for material changes to them, and secure coding standards per language. Developers shall complete secure development training {{trainingFrequency}}.',
         clauseOwners: ['security_architect', 'grc_manager'],
         guidance: 'Automate the gates in the pipeline; lifecycle requirements enforced by review meetings are skipped under delivery pressure.',
         controlName: 'Secure development lifecycle', controlType: 'directive', controlNature: 'administrative',
-        frequency: 'Per release, training {{trainingFrequency}}', kpi: '% of developers with current secure development training (target: 95%)',
+        frequency: 'Per release, training {{trainingFrequency}}', kpi: '% of production releases that completed the lifecycle security activities for their risk level (target: 100%)',
         risk: 'Security defects are introduced systematically and found only after release.', riskRating: 'high',
-        evidence: ['Secure development lifecycle documentation', 'Secure coding standards per language', 'Training completion records', 'Threat models for critical applications'],
+        evidence: ['Secure development lifecycle documentation', 'Secure coding standards per language', 'Training completion records', 'Threat models for High and Critical applications'],
         refs: { 'ISO-27001': ['A.8.25', 'A.8.27', 'A.8.28'], 'NCA-ECC': ['2-15', '1-6', '1-6-3', '1-6-3-1', '1-6-3-4'], 'NIST-800-53': ['SA-11'], 'CIS-V8': ['16'], 'NCA-CCC': ['2-16', '2-16-P-1', '2-16-P-2', '2-16-P-3-1', '2-16-P-3-2', '2-16-P-4'], 'NCA-CSCC': ['1-3-2-1', '1-3-2-3'], 'NIST-800-171': ['03.16.01'], 'SAMA-ITGF': ['4.10'], 'EU-GDPR': ['Art.25'], 'PCI-DSS': ['6'] } },
       { key: 'code_control', title: 'Source code and pipeline protection',
         policy: 'Access to source code and build pipelines shall be restricted, and changes shall be reviewed before merge to production branches.',
@@ -1325,7 +1325,7 @@ export const TECH_DOMAINS = {
         clauseOwners: ['it_manager', 'it_manager', 'system_owner', 'it_manager'],
         guidance: 'The pipeline is a production system with production credentials. Treat its configuration as code under review, because an attacker who edits the pipeline does not need to touch the application at all.',
         controlName: 'Build and artefact integrity', controlType: 'preventive', controlNature: 'technical',
-        frequency: 'Continuous', kpi: '% of production deployments traceable to a signed pipeline artefact (target: 98%)',
+        frequency: 'Continuous', kpi: '% of production deployments traceable to a signed pipeline artefact (target: 100%)',
         risk: 'Code reaches production without review, or the build system is used to insert change that no source review would have caught.', riskRating: 'critical',
         evidence: ['Pipeline configuration under version control with review records', 'Artefact signing and verification evidence', 'Software bill of materials per release'],
         refs: { 'NCA-ECC': ['2-15', '2-10-3', '1-6-3-2'], 'ISO-27001': ['A.8.31', 'A.8.4'], 'NIST-800-53': ['SA-11', 'SR', 'CM-3'], 'CIS-V8': ['16'], 'COBIT-2019': ['BAI03'] } },
@@ -1360,46 +1360,104 @@ export const TECH_DOMAINS = {
         evidence: ['Training completion records per individual', 'Training content mapped to recurring finding classes', 'Reviewer competence records'],
         refs: { 'NCA-ECC': ['1-10', '2-15'], 'ISO-27001': ['A.6.3', 'A.8.28'], 'NIST-800-53': ['AT', 'SA-11'], 'CIS-V8': ['14'], 'SAMA-ITGF': ['4.4'] } }
     ],
-    procedureSeed: { steps: [
-      { name: 'Plan', actor: 'System Owner', detail: 'Define security requirements and, for critical applications, produce a threat model.' },
-      { name: 'Develop', actor: 'Development team', detail: 'Implement against the secure coding standard, with peer review covering {{codeReviewCoverage}}.' },
-      { name: 'Scan', actor: 'Build pipeline', detail: 'Run static analysis, dependency scanning and secret scanning {{secretScanFrequency}}.', decision: { question: 'Are critical findings or secrets detected?', yes: 'Block promotion; revoke any exposed secret and remediate', no: 'Promote to test' } },
-      { name: 'Test', actor: 'Cybersecurity Analyst', detail: 'Perform dynamic security testing in the test environment against masked data.' },
-      { name: 'Approve release', actor: 'Security Architect', detail: 'Confirm the security gate is satisfied and no critical findings remain open.', decision: { question: 'Is the security gate satisfied?', yes: 'Approve promotion to production', no: 'Return to development or obtain formal risk acceptance' } },
-      { name: 'Maintain', actor: 'System Owner', detail: 'Monitor component vulnerabilities post-release and remediate under the vulnerability management service levels.' }
+    procedureSeed: {
+    purpose: 'To define how {{orgName}} builds security into every application it develops, acquires or changes, from classification and design through coding, testing, release and maintenance, so that no software reaches production without passing defined security gates.',
+    scope: [
+      'Applications developed in-house, and material changes to them.',
+      'Software developed by third parties for the organisation, and customisations of acquired software.',
+      'Application programming interfaces (APIs) and system integrations.',
+      'Continuous integration and continuous delivery (CI/CD) pipelines, source code repositories and build tooling.',
+      'Infrastructure and configuration defined as code.',
+      'Applications that store, process or transmit organisational or personal data.'
+    ],
+    preconditions: [
+      'The Secure SDLC Policy and Standard are approved and published.',
+      'The application is registered in the asset inventory with a named System Owner, its data classification and a business criticality rating.',
+      'Environment separation is in place: {{envSeparation}}.',
+      'Source code is held in an approved repository with protected branches.',
+      'The CI/CD pipeline and its security tooling are approved and configured with {{pipelineGate}}.',
+      'The change management, vulnerability management and third-party security processes are in force.',
+      'For outsourced development, the contract carries the security requirements of this Procedure.',
+      'Each role in this Procedure has a named holder and a designated deputy.'
+    ],
+    steps: [
+      { name: 'Classify and plan', actor: 'System Owner', detail: 'Classify the application by data classification and business criticality, record its risk level, define its security requirements, and register its repository and pipeline. A material change to an existing application re-enters the Procedure here.' },
+      { name: 'Design review and threat model', actor: 'Security Architect', detail: 'Review the design against the security requirements. Produce a threat model for every application rated High or Critical and for any material change to its authentication, data flows or external interfaces; for other applications, complete the design security checklist.', decision: { question: 'Does the design meet the security requirements?', yes: 'Approve the design for development', no: 'Return the design to the System Owner for rework' } },
+      { name: 'Develop and review code', actor: 'Development team', detail: 'Implement against the secure coding standard. A change is merged to a protected branch only after peer review covering {{codeReviewCoverage}} by a reviewer other than its author; direct commits to protected branches and self-approval are blocked by repository settings.' },
+      { name: 'Scan at the pipeline gate', actor: 'Build pipeline', detail: 'Run static analysis, scanning of direct and transitive dependencies, secret scanning {{secretScanFrequency}}, and scanning of infrastructure-as-code and container configuration. The gate fails on any Critical or High finding without an approved exception and on any detected secret; the development team cannot bypass or disable it.', decision: { question: 'Does the build fail the security gate?', yes: 'Block promotion and return to development; for an exposed secret, revoke or rotate it, review its use for misuse, remove it from the code history and raise a security incident', no: 'Promote to the test environment' } },
+      { name: 'Test by risk level', actor: 'Cybersecurity Analyst', detail: 'Test according to the risk level: dynamic testing for every web application and API; for applications rated High or Critical, a manual security review and an independent penetration test before first release and after a material change; and a configuration review of the hosting infrastructure. Testing uses masked or synthetic data only.' },
+      { name: 'Approve at the security gate', actor: 'Security Architect', detail: 'Complete the release security checklist: requirements met, gate and test results attached, no open Critical or High finding without an approved risk acceptance, {{sbomRequirement}}, and the artefact signed and built from a protected branch. No single person can approve their own release.', decision: { question: 'Is the security gate satisfied?', yes: 'Issue the security approval for the release', no: 'Return to development, or refer the residual risk for formal acceptance at the authority level the risk management methodology sets for its rating; Critical findings and exposed secrets cannot be risk-accepted' } },
+      { name: 'Approve change and deploy', actor: 'IT Manager', detail: 'Approve the release through change management with the security approval, the operational approval, test evidence and a tested rollback plan. Deploy only the signed artefact through the pipeline, then verify the deployment: functional checks, security configuration and monitoring in place.', decision: { question: 'Did post-deployment verification pass?', yes: 'Close the change with its evidence', no: 'Roll back under the rollback plan and return to development' } },
+      { name: 'Maintain', actor: 'System Owner', detail: 'Monitor component vulnerabilities after release and remediate them under the vulnerability management service levels; a material change returns to step 1.' }
     ],
     inputs: [
-      'Project initiations with data classification and regulatory obligations',
-      'Repository and branch protection configuration',
-      'Pipeline gate results and build provenance',
-      'Requests for production access or for production data'
+      'A project initiation or change request with its business requirements',
+      'The application data classification and business criticality rating',
+      'Applicable regulatory and contractual security requirements',
+      'The secure coding standard and the approved security tooling',
+      'Known vulnerabilities and threat intelligence for the components used',
+      'Security requirements of the contract, where development is outsourced'
     ],
     outputs: [
-      'Releases built through the pipeline with {{sbomRequirement}}',
-      'Security gate decisions at initiation and at go-live',
+      'Classification record and security requirements for each application',
+      'Threat models and design review decisions',
+      'Peer-reviewed, merged code with its review records',
+      'Security gate results for code, dependencies, secrets and configuration',
+      'Security test and penetration test reports with remediation status',
+      'Release security approvals and change approvals',
+      'Signed release artefacts built through the pipeline with {{sbomRequirement}}',
+      'Post-deployment verification results',
       'Masked or synthetic non-production datasets with deletion evidence'
     ],
     escalation: [
-      'A deployment made outside the pipeline escalates to the Cybersecurity GRC Manager as a control failure.',
-      'Unmasked production data found in a non-production environment escalates to the Information Owner and the Cybersecurity GRC Manager.',
-      'A project reaching go-live without a completed security gate escalates to the CISO.'
+      'A deployment made outside the pipeline, or a bypassed or disabled security gate, escalates to the Cybersecurity GRC Manager within 1 business day as a control failure, and to the CISO where the release reached production.',
+      'An exposed secret escalates immediately to the Incident Management process.',
+      'A Critical or High finding still open at the planned release date escalates to the Security Architect and the System Owner, and to the CISO if it exceeds the vulnerability management service level.',
+      'Unmasked production data found in a non-production environment escalates within 1 business day to the Information Owner and the Cybersecurity GRC Manager.',
+      'A project reaching go-live without a completed security gate escalates immediately to the CISO, and the release is held or rolled back.',
+      'A failed post-deployment verification escalates immediately to the IT Manager for rollback under the change plan.',
+      'An outsourced delivery that fails security testing escalates to the Business Owner and the Cybersecurity GRC Manager before acceptance.'
     ],
     records: [
+      'Application classification and security requirements (retained for the life of the application)',
+      'Threat models and design review decisions (retained for the life of the application)',
+      'Code review and merge records (retained 3 years)',
       'Security gate decisions with supporting evidence (retained 5 years)',
-      'Build provenance and signed artefact records (retained 3 years)',
+      'Security and penetration test reports with remediation evidence (retained 5 years)',
+      'Build provenance, software bill of materials and signed artefact records (retained 3 years)',
+      'Release and change approvals, risk acceptances and rollback records (retained 5 years)',
       'Production access grants to development staff with justification (retained 3 years)'
+    ],
+    kpis: [
+      { name: 'Security gate coverage', target: '100% of production releases', method: 'Releases with a recorded security approval ÷ all production releases', source: 'Change management and pipeline records', frequency: 'Monthly', owner: 'Security Architect' },
+      { name: 'Independent code review', target: '100% of merged changes', method: 'Changes merged to protected branches with a reviewer other than the author ÷ all merged changes', source: 'Source code repository', frequency: 'Monthly', owner: 'System Owner' },
+      { name: 'Build integrity', target: '100% of production deployments', method: 'Deployments traceable to a signed pipeline artefact ÷ all production deployments', source: 'Pipeline and deployment logs', frequency: 'Monthly', owner: 'IT Manager' },
+      { name: 'Open Critical or High findings at release', target: '0 without an approved risk acceptance', method: 'Count of releases deployed with such findings open', source: 'Security gate and test results', frequency: 'Per release, reported monthly', owner: 'Security Architect' },
+      { name: 'Exposed secret response', target: '100% revoked or rotated within 24 hours of detection', method: 'Detected secrets revoked or rotated within 24 hours ÷ all detected secrets', source: 'Secret scanning and incident records', frequency: 'Monthly', owner: 'Cybersecurity Analyst' },
+      { name: 'Component vulnerability remediation', target: '100% within the service level, or under an approved exception', method: 'Critical and High component vulnerabilities closed within the service level ÷ all due in the period', source: 'Dependency scanning and vulnerability management records', frequency: 'Monthly', owner: 'System Owner' },
+      { name: 'Threat model coverage', target: '100% of High and Critical applications and their material changes', method: 'Applications and changes in scope with a current threat model ÷ all in scope', source: 'Design review records', frequency: 'Quarterly', owner: 'Security Architect' },
+      { name: 'Standing developer access to production', target: '0 accounts outside approved, time-bound emergency access', method: 'Count of development accounts with standing production access', source: 'Access review of production systems', frequency: 'Quarterly', owner: 'IT Manager' },
+      { name: 'Test data protection', target: '100% of non-production environments', method: 'Non-production environments free of unmasked production data ÷ all non-production environments', source: 'Test data scans and environment refresh records', frequency: 'Per environment refresh', owner: 'System Owner' },
+      { name: 'Outsourced delivery testing', target: '100% of outsourced deliveries', method: 'Deliveries independently security tested before acceptance ÷ all deliveries accepted', source: 'Third-party acceptance records', frequency: 'Per engagement', owner: 'Cybersecurity GRC Manager' },
+      { name: 'Secure development training', target: '95% of development staff with current training', method: 'Development staff with current training ÷ all development staff', source: 'Training records', frequency: 'Quarterly', owner: 'Cybersecurity GRC Manager' }
     ]
     },
     raciActivities: [
-      raci('Define the secure development lifecycle', 'Govern', 'A:ciso R:grc_manager C:system_owner C:it_manager'),
+      raci('Define the secure development lifecycle', 'Govern', 'A:ciso R:grc_manager C:system_owner C:it_manager C:security_architect'),
+      raci('Classify applications and define security requirements', 'Plan', 'A:system_owner R:security_architect C:business_owner C:risk_manager'),
+      raci('Review designs and produce threat models', 'Plan', 'A:system_owner R:security_architect C:cyber_analyst'),
       raci('Enforce code review and branch protection', 'Protect', 'A:system_owner R:it_manager C:cyber_analyst'),
-      raci('Operate pipeline security gates', 'Protect', 'A:it_manager R:cyber_analyst C:system_owner'),
+      raci('Operate pipeline security gates', 'Protect', 'A:it_manager R:cyber_analyst C:system_owner C:security_architect'),
+      raci('Respond to an exposed secret', 'Respond', 'A:ciso R:cyber_analyst C:it_manager I:system_owner'),
+      raci('Perform security testing by risk level', 'Assure', 'A:security_architect R:cyber_analyst C:system_owner'),
+      raci('Issue the security approval for a release', 'Govern', 'A:ciso R:security_architect C:cyber_analyst I:system_owner'),
+      raci('Accept the residual risk of a release', 'Govern', 'A:ciso R:risk_manager C:business_owner C:security_architect I:system_owner'),
+      raci('Approve the change and deploy to production', 'Protect', 'A:it_manager R:system_owner C:security_architect I:business_owner'),
       raci('Maintain environment separation', 'Protect', 'A:it_manager R:system_owner C:cyber_analyst I:ciso'),
       raci('Assure outsourced development security', 'Assure', 'C:grc_manager R:cyber_analyst C:business_owner A:ciso'),
       raci('Govern test data in non-production environments', 'Protect', 'A:system_owner R:it_manager C:grc_manager'),
       raci('Control developer access to production', 'Protect', 'C:grc_manager A:it_manager R:system_owner'),
-      raci('Deliver secure development training', 'Govern', 'C:grc_manager R:security_architect C:system_owner A:ciso'),
-      raci('Approve release with residual risk', 'Govern', 'A:ciso R:system_owner C:risk_manager')
+      raci('Deliver secure development training', 'Govern', 'C:grc_manager R:security_architect C:system_owner A:ciso')
     ]
   },
 

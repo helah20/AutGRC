@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import PDFDocument from 'pdfkit';
 import { htmlToBlocks, runsToText } from './html-to-blocks.js';
 import { exportHeading } from './export-layout.js';
-import { lastReviewed, FURNITURE, CLASSIFICATION_AR, CLASSIFICATION_LABEL, controlRoles } from './export-docx.js';
+import { lastReviewed, authorLabel, FURNITURE, CLASSIFICATION_AR, CLASSIFICATION_LABEL, controlRoles } from './export-docx.js';
 import { bidiRuns, visualOrder, mirrorBrackets, paragraphDirection } from './bidi.js';
 import { currentBrand, fitWithin } from './brand.js';
 import { arDomainName } from '../knowledge/index.js';
@@ -267,7 +267,7 @@ export function buildPdf(data) {
   sectionTitle(L.versionHistory);
   dataTable([L.version, L.date, L.author, L.change],
     versions.length
-      ? versions.map((v) => [v.version, (v.created_at || '').slice(0, 10), v.author_name || '—', L.changeLabel[v.change_type] || v.change_note || '—'])
+      ? versions.map((v) => [v.version, (v.created_at || '').slice(0, 10), authorLabel(v.author_name, L), L.changeLabel[v.change_type] || v.change_note || '—'])
       : [[doc.version, (doc.created_at || '').slice(0, 10), owner?.name || L.documentOwner, L.initialIssue]],
     [0.12, 0.16, 0.24, 0.48]);
   }

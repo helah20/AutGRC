@@ -663,6 +663,25 @@ export { defaultResponsible, defaultAccountable };
 
 // ----------------------------------------------------------- procedure -----
 
+/**
+ * A KPI the reader can act on states how it is measured, from what, how often
+ * and by whom. Where the domain gives those, they are shown; either way the
+ * section says what happens when a target is missed.
+ */
+function kpiBody(kpis, params) {
+  const R = (text) => (text ? resolveText(text, params) : '—');
+  const detailed = kpis.some((k) => k.method || k.source || k.frequency || k.owner);
+  const table = detailed
+    ? h.table(
+      [T('Indicator'), TP('kpis.colMethod', 'Measurement'), T('Source'), T('Frequency'), T('Owner'), TP('kpis.colTarget', 'Target')],
+      kpis.map((k) => [R(k.name), R(k.method), R(k.source), R(k.frequency), R(k.owner), R(k.target)]))
+    : h.table([T('Indicator'), TP('kpis.colTarget', 'Target')], kpis.map((k) => [R(k.name), R(k.target)]));
+  return joinBlocks(
+    table,
+    h.p(TP('kpis.onMiss', 'Where an indicator misses its target, its owner records the cause and a corrective action with a due date in the next performance report. A target missed in two consecutive periods is escalated to the Policy owner.'))
+  );
+}
+
 export function buildProcedureDoc({ model, params, frameworkCodes }) {
   const proc = model.procedure;
   const steps = proc.steps.map((s, i) => ({ ...s, no: i + 1 }));
@@ -726,9 +745,14 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
         ), P.PROCEDURE, []),
 
       section('scope', 'Scope',
-        h.p(TP('procedure.scope',
-          `This Procedure applies to all personnel performing the activities described, across the scope defined in the ${model.name} Policy.`,
-          { policy: docTitle(model, 'Policy') })),
+        joinBlocks(
+          h.p(TP('procedure.scope',
+            `This Procedure applies to all personnel performing the activities described, across the scope defined in the ${model.name} Policy.`,
+            { policy: docTitle(model, 'Policy') })),
+          ...(proc.scope?.length
+            ? [h.p(TP('procedure.scopeCovers', 'In particular, it covers:')), h.ul(proc.scope.map((p) => resolveText(p, params)))]
+            : [])
+        ),
         P.PROCEDURE, []),
 
       section('preconditions', 'Preconditions',
@@ -748,7 +772,13 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
       section('steps', 'Detailed Steps', stepBody, P.PROCEDURE, [ref.requirement(model.key, 'procedure')]),
 
       section('escalation', 'Escalation',
-        joinBlocks(h.p(TP('procedure.escalationLead', 'The following conditions require escalation:')), h.ul(proc.escalation.map((p) => resolveText(p, params)))),
+        joinBlocks(
+          h.p(TP('procedure.escalationLead', 'The following conditions require escalation:')),
+          h.ul(proc.escalation.map((p) => resolveText(p, params))),
+          // Who raises an escalation and by when, so a condition nobody owns
+          // is not left to wait for the next review.
+          h.p(TP('procedure.escalationRule', 'The person who identifies the condition raises the escalation. Unless a shorter time is stated above, it is raised within 1 business day, and the escalation, the decision taken and its owner are recorded.'))
+        ),
         P.PROCEDURE, []),
 
       section('outputs', 'Outputs',
@@ -758,12 +788,11 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
       section('records', 'Records and Evidence',
         joinBlocks(
           h.p(TP('procedure.recordsLead', 'The following records shall be created and retained. These records are the evidence relied upon during control testing and audit.')),
-          h.ul(proc.records.map((p) => resolveText(p, params)))
+          h.ul(proc.records.map((p) => resolveText(p, params))),
+          h.p(TP('procedure.recordsRetention', 'The periods stated are minimums. Where the organisation\'s records retention schedule or a legal or regulatory requirement sets a longer period, the longer period applies.'))
         ), P.PROCEDURE, []),
 
-      section('kpis', 'Key Performance Indicators',
-        h.table([T('Indicator'), TP('kpis.colTarget', 'Target')], proc.kpis.map((k) => [resolveText(k.name, params), resolveText(k.target, params)])),
-        P.PROCEDURE, []),
+      section('kpis', 'Key Performance Indicators', kpiBody(proc.kpis, params), P.PROCEDURE, []),
 
       section('roles', 'Roles',
         joinBlocks(
@@ -783,6 +812,13 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
           h.ul([
             TP('procedure.deviationRecord', 'The deviation shall be recorded at the time it occurs, with the reason and the approver.'),
             TP('procedure.deviationControl', 'Deviations affecting a control required by the Standard shall be raised as an exception under the Policy exception process.'),
+            // The rest of the exception lifecycle: request, assessment,
+            // independent approval, limits, tracking and closure.
+            TP('procedure.exceptionRequest', 'An exception request states the step or requirement not met, the business reason, the systems affected, the duration sought, the compensating controls and the residual risk.'),
+            TP('procedure.exceptionAssess', 'The request is assessed by the document custodian with the risk owner, and approved at the authority the Policy sets for its residual risk; it is never approved by the requester or by the person who implements the control alone.'),
+            TP('procedure.exceptionLimit', 'No exception may waive a mandatory legal or regulatory requirement, or a security gate or approval this Procedure makes mandatory.'),
+            TP('procedure.exceptionTrack', 'An approved exception carries an expiry date, is entered in the exception register, and its compensating controls are monitored for as long as it is in force.'),
+            TP('procedure.exceptionClose', 'At expiry the exception is closed with evidence that the requirement is now met, or re-assessed and re-approved; it is never renewed automatically.'),
             TP('procedure.deviationRepeat', 'Repeated deviation for the same cause shall trigger a review of this Procedure rather than continued exception.')
           ])
         ), P.PROCEDURE, [])

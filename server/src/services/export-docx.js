@@ -101,7 +101,8 @@ export const FURNITURE = {
     author: 'Author',
     change: 'Change',
     initialIssue: 'Initial issue',
-    changeLabel: { generated: 'First draft', published: 'Approved and published', regenerated: 'Updated to the current content' },
+    changeLabel: { generated: 'First draft', published: 'Approved and published', regenerated: 'Updated to the current content', revision: 'Revision' },
+    autoAuthor: 'Platform (automatic update)',
     actionLabel: {
       submitted: 'Submitted', approved: 'Approved', published: 'Published', returned: 'Returned',
       rejected: 'Rejected', retired: 'Retired', revised: 'Opened for revision', reopened: 'Opened for revision'
@@ -153,7 +154,8 @@ export const FURNITURE = {
     author: 'المُعِد',
     change: 'التغيير',
     initialIssue: 'الإصدار الأول',
-    changeLabel: { generated: 'المسودة الأولى', published: 'اعتُمدت ونُشرت', regenerated: 'حُدِّثت إلى المحتوى الحالي' },
+    changeLabel: { generated: 'المسودة الأولى', published: 'اعتُمدت ونُشرت', regenerated: 'حُدِّثت إلى المحتوى الحالي', revision: 'مراجعة' },
+    autoAuthor: 'المنصة (تحديث آلي)',
     contents: 'المحتويات',
     organisation: 'المنظمة',
     actionLabel: {
@@ -424,6 +426,13 @@ function titleWord(value) {
   return String(value || '').replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
 }
 
+/** A version the platform produced itself is labelled as such, in the document's language. */
+export function authorLabel(name, L) {
+  if (!name) return '—';
+  if (name === 'System' || name === 'AutGRC automatic update') return L.autoAuthor || name;
+  return name;
+}
+
 export function lastReviewed(approvals = []) {
   const dates = approvals.filter((a) => a.action === 'approved' || a.action === 'published')
     .map((a) => (a.created_at || '').slice(0, 10)).filter(Boolean).sort();
@@ -493,7 +502,7 @@ export async function buildDocx(data) {
     gridTable(
       [[[{ text: L.version }], [{ text: L.date }], [{ text: L.author }], [{ text: L.change }]]],
       versions.length
-        ? versions.map((v) => [v.version, (v.created_at || '').slice(0, 10), v.author_name || '—',
+        ? versions.map((v) => [v.version, (v.created_at || '').slice(0, 10), authorLabel(v.author_name, L),
             L.changeLabel[v.change_type] || v.change_note || '—'])
         : [[doc.version, (doc.created_at || '').slice(0, 10), owner?.name || L.documentOwner, L.initialIssue]]
     ),

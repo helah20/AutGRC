@@ -47,9 +47,15 @@ test('a draft is rebuilt, keeping what a person wrote', () => {
   assert.match(section('scope').body, /official accounts on every social media platform/);
   assert.equal(section('objectives').body, '<p>The organisation wrote this.</p>', 'an edited section is kept');
   assert.equal(meta().contentRevision, contentRevision());
-  const version = q.get("SELECT * FROM document_versions WHERE document_id = ? AND change_type = 'regenerated'", docId);
-  assert.ok(version, 'the previous text is kept as a version');
-  assert.match(version.snapshot, /Old scope covering every system/);
+  const previous = q.get("SELECT * FROM document_versions WHERE document_id = ? AND version = '0.1'", docId);
+  assert.ok(previous, 'the previous text is kept as a version');
+  assert.match(previous.snapshot, /"section_key":"scope"/, 'the 0.1 snapshot still holds the text as it was issued');
+  const updated = q.get("SELECT * FROM document_versions WHERE document_id = ? AND change_type = 'regenerated'", docId);
+  assert.equal(updated.version, '0.2', 'the update is the next draft version, not the same number again');
+  assert.equal(updated.author_name, 'AutGRC automatic update');
+  assert.match(updated.snapshot, /official accounts on every social media platform/);
+  const versions = q.all('SELECT version FROM document_versions WHERE document_id = ?', docId).map((v) => v.version);
+  assert.equal(new Set(versions).size, versions.length, 'no version number is listed twice');
   assert.equal(refreshGeneratedDocuments().updated, 0, 'a second start changes nothing');
 });
 
