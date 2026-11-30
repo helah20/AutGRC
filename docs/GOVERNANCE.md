@@ -349,3 +349,18 @@ Two rules are enforced beyond the matrix:
   to the five-criterion assessment.
 - **Published documents are read-only.** They must be moved to Under Revision
   first, so the version in force is never edited in place.
+
+## Procedures that people and AI Agents can execute
+
+Every generated procedure is held to these rules (services/doc-builders.js, checked by services/review.js and test/procedure-quality.test.js):
+
+- **Each step** states its input, what is done, the responsible role and its output, and also:
+  - when it runs: on a named trigger, or on completion of the previous step;
+  - the evidence that shows it was completed: its output, retained as a record;
+  - for a step with a decision, the gate: the process does not continue until the decision is recorded;
+  - for a decision or approval step, who decides: a named role, never an AI Agent.
+- **Escalation** covers the conditions specific to the domain, and, for every step, failed steps (not skipped; dependent steps wait), overdue actions and suspected incidents.
+- **KPIs** state the calculation method, source, frequency, owner and target. A KPI derived from a control takes these from the control. A KPI written for the procedure names the control it measures, so its source, frequency and owner come from that control; only its calculation is authored.
+- **AI Agent support and boundaries**: an authorised AI Agent may analyse, document, collect and validate evidence and run assigned workflow tasks. It may not approve risks, grant exceptions, authorise production changes or take a decision assigned to a role. Its actions are logged and attributable, and it works with least privilege. The section lists the steps whose decisions are reserved for people.
+- **Exceptions** follow the full lifecycle, and no exception waives a regulatory requirement or a mandatory gate.
+- **Review findings** carry a severity (Critical, High, Medium, Low), the affected section, the gap, the potential impact and the recommended correction. Critical and High findings are mandatory corrections, Medium findings are recommended enhancements and Low findings are optional improvements.

@@ -29,7 +29,7 @@ export function buildProcedure(domainName, seed, requirements) {
   // and several do; what the cap produced was not a choice, just a truncation.
   const kpis = uniqueKpis(requirements
     .filter((r) => r.kpi)
-    .map((r) => ({ name: r.controlName, target: r.kpi })));
+    .map((r) => ({ name: r.controlName, target: r.kpi, requirementKey: r.key })));
   return {
     // Optional: the activities and assets this Procedure covers, where they are
     // narrower or more concrete than the Policy scope it inherits.

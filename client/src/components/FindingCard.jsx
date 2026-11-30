@@ -22,6 +22,18 @@ function fixHref(target) {
   return `/documents/${target.documentId}?${q}`;
 }
 
+/**
+ * A finding's severity says how much it matters; its classification says what
+ * kind of correction it calls for: Critical and High must be corrected,
+ * Medium is a recommended enhancement, Low an optional improvement.
+ */
+export function classificationOf(severity) {
+  if (severity === 'critical' || severity === 'high') return 'mandatory';
+  if (severity === 'medium') return 'recommended';
+  return 'optional';
+}
+const impactKeys = ['completeness', 'ambiguity', 'accountability', 'auditability', 'compliance', 'consistency', 'currency', 'ownership'];
+
 export default function FindingCard({ finding, onStatusChange, canManage, onRaiseAction }) {
   const { t } = useI18n();
   const labels = useLabels();
@@ -41,6 +53,14 @@ export default function FindingCard({ finding, onStatusChange, canManage, onRais
 
       {finding.location && <div className="tiny muted mono" style={{ marginTop: 4 }}>{finding.location}</div>}
       {finding.detail && <p className="finding-detail">{finding.detail}</p>}
+      {/* What kind of correction this is, and what is at stake if it is left. */}
+      <div className="tiny" style={{ marginTop: 4 }}>
+        <span className="strong">{t('findingsUi.classificationLabel')}</span>{' '}
+        {t(`findingsUi.classification.${classificationOf(finding.severity)}`)}
+        {impactKeys.includes(finding.category) && (
+          <>{' · '}<span className="strong">{t('findingsUi.impactLabel')}</span>{' '}{t(`findingsUi.impact.${finding.category}`)}</>
+        )}
+      </div>
 
       {evidence?.conflicting && (
         <div className="finding-evidence">

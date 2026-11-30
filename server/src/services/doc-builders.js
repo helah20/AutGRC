@@ -668,6 +668,50 @@ export { defaultResponsible, defaultAccountable };
  * and by whom. Where the domain gives those, they are shown; either way the
  * section says what happens when a target is missed.
  */
+/**
+ * A step whose outcome is a decision a person is accountable for: one with a
+ * decision point, or one that approves, accepts or authorises. Carrying out
+ * an approved action (provisioning access) is not itself a decision.
+ */
+const HUMAN_DECISION = /approv|accept|authori[sz]|sign[- ]off|exception|اعتماد|قبول|إقرار|موافقة|استثناء|تفويض/i;
+function humanDecision(step) {
+  return Boolean(step.decision) || HUMAN_DECISION.test(step.name || '');
+}
+
+/**
+ * A KPI derived from a control states how it is measured from what the
+ * control already records: the indicator as written, the control's own
+ * frequency, its accountable role and its first item of evidence. Nothing is
+ * added that the knowledge base does not hold.
+ */
+function completeKpis(kpis, model) {
+  return kpis.map((k) => {
+    if (!k.requirementKey) return k;
+    const req = model.requirements.find((r) => r.key === k.requirementKey);
+    if (!req) return k;
+    // An authored KPI states its own calculation; what it lacks comes from
+    // the control it measures.
+    if (k.method) {
+      return {
+        ...k,
+        source: k.source || req.evidence?.[0] || null,
+        frequency: k.frequency || req.frequency || null,
+        owner: k.owner || RN(defaultAccountable(model, req))
+      };
+    }
+    const text = String(k.target || '');
+    const match = text.match(/\((?:target|المستهدف)\s*:\s*([^)]+)\)\s*$/i);
+    return {
+      ...k,
+      method: match ? text.slice(0, match.index).trim() : text,
+      target: match ? match[1].trim() : text,
+      source: req.evidence?.[0] || null,
+      frequency: req.frequency || null,
+      owner: RN(defaultAccountable(model, req))
+    };
+  });
+}
+
 function kpiBody(kpis, params) {
   const R = (text) => (text ? resolveText(text, params) : '—');
   const detailed = kpis.some((k) => k.method || k.source || k.frequency || k.owner);
@@ -694,13 +738,24 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
   // In an Arabic document the table direction puts the input column at the
   // reader's right, where the row starts.
   const R = (text) => escapeHtml(resolveText(text, params));
-  const stepCell = (s) =>
+  // Each step states when it runs, what shows it was done, whether the process
+  // may go on without it, and whether the decision is a person's to make, so
+  // a reader or an authorised AI Agent can follow it without guessing.
+  const label = (key, fallback) => `<strong>${escapeHtml(TP(key, fallback))}</strong>`;
+  const when = (s, i) => (i > 0 && s.input && s.input === steps[i - 1].output
+    ? TP('procedure.whenAfter', `On completion of step ${i}.`, { step: i })
+    : TP('procedure.whenOn', `On receipt of ${resolveText(s.input || '', params).replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}.`, { input: resolveText(s.input || '', params) }));
+  const stepCell = (s, i) =>
     `<strong>${s.no}. ${R(s.name)}:</strong> ${R(s.detail)}` +
     (s.decision
       ? `<br><strong>${escapeHtml(TP('procedure.decision', 'Decision:'))}</strong> ${R(s.decision.question)}` +
         `<br><strong>${escapeHtml(TP('procedure.ifYes', 'Yes'))}:</strong> ${R(s.decision.yes)}` +
         `<br><strong>${escapeHtml(TP('procedure.ifNo', 'No'))}:</strong> ${R(s.decision.no)}`
-      : '');
+      : '') +
+    `<br>${label('procedure.when', 'When:')} ${escapeHtml(when(s, i))}` +
+    (s.output ? `<br>${label('procedure.evidence', 'Evidence of completion:')} ${escapeHtml(TP('procedure.evidenceRecord', `${resolveText(s.output, params)}, retained as a record of this Procedure.`, { output: resolveText(s.output, params) }))}` : '') +
+    (s.decision ? `<br>${label('procedure.gate', 'Gate:')} ${escapeHtml(TP('procedure.gateText', `the process does not continue to step ${s.no + 1} until this decision is recorded.`, { next: s.no + 1 }))}` : '') +
+    (humanDecision(s) ? `<br>${label('procedure.humanDecision', 'Decision authority:')} ${escapeHtml(TP('procedure.humanDecisionText', `${resolveText(s.actor, params)} decides. An AI Agent may prepare information for this step but does not make the decision.`, { actor: resolveText(s.actor, params) }))}` : '');
   const stepBody = joinBlocks(
     '<table class="proc-table">' +
       '<colgroup><col class="w-22"><col class="w-40"><col class="w-16"><col class="w-22"></colgroup>' +
@@ -708,7 +763,7 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
         .map((x) => `<th scope="col">${escapeHtml(x)}</th>`).join('')}</tr></thead>` +
       `<tbody>${steps.map((s) => '<tr>' +
         `<td>${s.input ? R(s.input) : '—'}</td>` +
-        `<td>${stepCell(s)}</td>` +
+        `<td>${stepCell(s, steps.indexOf(s))}</td>` +
         `<td>${R(s.actor)}</td>` +
         `<td>${s.output ? R(s.output) : '—'}</td>` +
         '</tr>').join('')}</tbody></table>`
@@ -777,7 +832,13 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
           h.ul(proc.escalation.map((p) => resolveText(p, params))),
           // Who raises an escalation and by when, so a condition nobody owns
           // is not left to wait for the next review.
-          h.p(TP('procedure.escalationRule', 'The person who identifies the condition raises the escalation. Unless a shorter time is stated above, it is raised within 1 business day, and the escalation, the decision taken and its owner are recorded.'))
+          h.p(TP('procedure.escalationRule', 'The person who identifies the condition raises the escalation. Unless a shorter time is stated above, it is raised within 1 business day, and the escalation, the decision taken and its owner are recorded.')),
+          h.p(TP('procedure.failuresLead', 'In addition, whatever the step:')),
+          h.ul([
+            TP('procedure.failedStep', 'A step that fails or cannot be completed is not skipped: the responsible role records the failure and its cause, the steps that depend on its output do not start, and the failure is escalated under this section.'),
+            TP('procedure.overdueStep', 'An action not completed by its due date is escalated to the accountable role of the step, and then to the Policy owner if it is still open after a further 5 business days.'),
+            TP('procedure.incidentStep', 'Anything suggesting a cybersecurity incident is reported at once through the Incident Management process, and the step waits for its direction.')
+          ])
         ),
         P.PROCEDURE, []),
 
@@ -792,7 +853,7 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
           h.p(TP('procedure.recordsRetention', 'The periods stated are minimums. Where the organisation\'s records retention schedule or a legal or regulatory requirement sets a longer period, the longer period applies.'))
         ), P.PROCEDURE, []),
 
-      section('kpis', 'Key Performance Indicators', kpiBody(proc.kpis, params), P.PROCEDURE, []),
+      section('kpis', 'Key Performance Indicators', kpiBody(completeKpis(proc.kpis, model), params), P.PROCEDURE, []),
 
       section('roles', 'Roles',
         joinBlocks(
@@ -804,6 +865,21 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
               actor,
               lane.rows.filter((row) => row.lane === l).map((row) => String(row.no)).join(activeT.language === 'ar' ? '، ' : ', ')
             ]))
+        ), P.PROCEDURE, []),
+
+      section('ai_agents', 'AI Agent Support and Boundaries',
+        joinBlocks(
+          h.p(TP('procedure.agentsLead', 'An authorised AI Agent may support this Procedure within the permissions granted to it:')),
+          h.ul([
+            TP('procedure.agentsMay', 'It may analyse inputs, prepare documentation, collect and check evidence, validate completeness and run workflow tasks assigned to it.'),
+            TP('procedure.agentsMayNot', 'It does not approve risks, grant exceptions, authorise changes to production, or make any decision this Procedure assigns to a named role.'),
+            TP('procedure.agentsTrace', 'Each action it takes is logged with the time, the action performed, the inputs used and the output produced, and is attributable to the person who authorised it.'),
+            TP('procedure.agentsAccess', 'It works with least-privilege access and has no access to credentials, secrets or confidential information beyond what its assigned task requires.')
+          ]),
+          ...(steps.some(humanDecision)
+            ? [h.p(TP('procedure.agentsHumanSteps', `Decisions reserved for people in this Procedure: steps ${steps.filter(humanDecision).map((s) => s.no).join(', ')}.`,
+              { steps: steps.filter(humanDecision).map((s) => s.no).join(activeT.language === 'ar' ? '، ' : ', ') }))]
+            : [])
         ), P.PROCEDURE, []),
 
       section('exceptions', 'Exceptions',

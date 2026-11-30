@@ -2212,6 +2212,19 @@ export default {
   },
 
   findingsUi: {
+    classificationLabel: 'Correction:',
+    classification: { mandatory: 'Mandatory correction', recommended: 'Recommended enhancement', optional: 'Optional improvement' },
+    impactLabel: 'Potential impact:',
+    impact: {
+      completeness: 'a required part is missing, so the document cannot be relied on or audited as complete.',
+      ambiguity: 'compliance cannot be measured objectively, so it cannot be evidenced or audited.',
+      accountability: 'no one answers for the activity, so it may not be performed or approved.',
+      auditability: 'performance or completion cannot be demonstrated to an auditor or regulator.',
+      compliance: 'a regulatory requirement may not be met or cannot be traced.',
+      consistency: 'documents disagree, so people may follow the wrong requirement.',
+      currency: 'the document may no longer reflect current requirements or practice.',
+      ownership: 'no one maintains the document, so it will not be kept up to date.'
+    },
     raiseAction: 'Raise corrective action',
     conflicting: 'Conflicting — {document}',
     agreesWithStandard: 'Agrees with the Standard — {document}',

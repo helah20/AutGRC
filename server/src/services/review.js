@@ -1002,6 +1002,42 @@ export function checkTierDesign({ doc, sections }) {
         recommendation: 'State a target for each KPI.'
       });
     }
+    // A KPI is measurable only with how it is calculated, from what, how
+    // often and by whom, beside its target.
+    const kpiBodyHtml = section('kpis')?.body || '';
+    const kpiHead = (kpiBodyHtml.match(/<thead>[\s\S]*?<\/thead>/) || [''])[0];
+    const kpiRows = tableRows(kpiBodyHtml);
+    const detailed = (kpiHead.match(/<th/g) || []).length >= 6;
+    const partial = detailed ? kpiRows.filter((r) => r.length >= 6 && r.slice(1, 5).some((c) => !c || c === '—')) : [];
+    if (kpiRows.length && (!detailed || partial.length)) {
+      add('kpis', {
+        category: 'auditability', severity: 'medium',
+        title: `${detailed ? partial.length : kpiRows.length} KPI(s) lack a calculation method, source, frequency or owner`,
+        detail: 'A KPI is measurable only when it states how it is calculated, from which source, how often and who owns it, beside its target.',
+        location: 'Key Performance Indicators',
+        recommendation: 'State the calculation method, data source, frequency and owner of each KPI.'
+      });
+    }
+    // A procedure with no decision point has no gate that can stop it.
+    if (steps.length && !/Decision:|قرار:/.test(htmlToText(section('steps')?.body || ''))) {
+      add('steps', {
+        category: 'accountability', severity: 'low',
+        title: 'The procedure defines no approval gate',
+        detail: 'No step records a decision that prevents the process from continuing, so nothing stops a step being carried out without the approval it needs.',
+        location: 'Detailed Steps',
+        recommendation: 'Add a decision to the step that must be approved before the process continues, with what happens if it is not.'
+      });
+    }
+    // Who may decide, and what an AI Agent may and may not do.
+    if (!section('ai_agents')) {
+      add('steps', {
+        category: 'accountability', severity: 'low',
+        title: 'The procedure does not set the boundaries of AI Agent support',
+        detail: 'Without them, nothing states which decisions are reserved for people, or how an AI Agent\'s actions are logged and limited.',
+        location: 'Procedure',
+        recommendation: 'Add a section stating what an authorised AI Agent may do, the decisions it may not make, and how its actions are logged.'
+      });
+    }
     const records = (section('records')?.body || '').match(/<li>([\s\S]*?)<\/li>/g) || [];
     const unretained = records.map((li) => htmlToText(li)).filter((r) => !/retain|kept|life of|until|years?|months?|يُحتفظ|طوال|سنة|سنوات|أشهر/i.test(r));
     if (unretained.length) {

@@ -72,3 +72,33 @@ test('the Arabic secure SDLC procedure matches the English one', () => {
   assert.match(body(doc, 'kpis'), /طريقة القياس/);
   assert.doesNotMatch(body(doc, 'steps'), /Classify|Approve change/, 'no English step text leaks into the Arabic');
 });
+
+test('every step says when it runs, what evidences it and who decides; agents have boundaries', () => {
+  for (const language of ['en', 'ar']) {
+    for (const domain of ['iam', 'incident_management', 'secure_sdlc']) {
+      const doc = procedure(domain, language);
+      const steps = body(doc, 'steps');
+      assert.match(steps, language === 'en' ? /When:/ : /التوقيت:/, `${domain} ${language}: timing`);
+      assert.match(steps, language === 'en' ? /Evidence of completion:/ : /دليل الإنجاز:/, `${domain} ${language}: evidence`);
+      assert.match(steps, language === 'en' ? /Gate:/ : /بوابة:/, `${domain} ${language}: gate`);
+      assert.match(steps, language === 'en' ? /Decision authority:/ : /صاحب القرار:/, `${domain} ${language}: human decision`);
+      const agents = body(doc, 'ai_agents');
+      assert.match(agents, language === 'en' ? /does not approve risks, grant exceptions, authorise changes to production/ : /لا يعتمد المخاطر، ولا يمنح الاستثناءات/);
+      assert.match(body(doc, 'escalation'), language === 'en' ? /is not skipped/ : /لا تُتجاوز الخطوة/);
+    }
+  }
+});
+
+test('every procedure KPI states its calculation, source, frequency and owner', () => {
+  for (const key of Object.keys(DOMAIN_MODELS)) {
+    for (const language of ['en', 'ar']) {
+      const kpis = body(procedure(key, language), 'kpis');
+      const rows = [...kpis.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].slice(1).map((m) => [...m[1].matchAll(/<td>([\s\S]*?)<\/td>/g)].map((c) => c[1]));
+      assert.ok(rows.length, `${key} ${language}: has KPIs`);
+      for (const row of rows) {
+        assert.equal(row.length, 6, `${key} ${language}: six columns`);
+        assert.ok(row.every((cell) => cell && cell !== '—'), `${key} ${language}: complete row ${row[0]}`);
+      }
+    }
+  }
+});
