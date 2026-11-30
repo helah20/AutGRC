@@ -97,7 +97,8 @@ CREATE TABLE IF NOT EXISTS org_profile (
   brand_accent          TEXT,
   brand_font            TEXT,
   export_layout         TEXT,     -- JSON: the parts exported documents carry (services/export-layout.js)
-  updated_at            TEXT NOT NULL
+  updated_at            TEXT NOT NULL,
+  titles TEXT                                -- JSON {key: {en, ar}} (knowledge/titles.js)
 );
 
 -- ------------------------------------------------------------- frameworks --

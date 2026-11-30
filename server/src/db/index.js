@@ -98,7 +98,10 @@ const ADDED_COLUMNS = [
   // Whether a section still matches its counterpart in the document's other
   // language: null when it does, 'needs_translation' when the other was
   // edited and this one not yet, 'machine_translated' when a model wrote it.
-  ['document_sections', 'sync_status', 'TEXT']
+  ['document_sections', 'sync_status', 'TEXT'],
+  // The organisation's own job titles and body names, in both languages
+  // (knowledge/titles.js), used in every generated document.
+  ['org_profile', 'titles', 'TEXT']
 ];
 
 function applyColumnMigrations() {

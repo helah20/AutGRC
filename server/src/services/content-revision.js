@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { q } from '../db/index.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const KNOWLEDGE = path.join(HERE, '..', 'knowledge');
@@ -24,7 +25,20 @@ function filesUnder(dir) {
 
 let cached = null;
 
+/**
+ * The fingerprint of the code, combined with the organisation's job titles:
+ * a document generated before the titles changed names the old ones, and is
+ * out of date in the same way as one generated before the code improved.
+ */
 export function contentRevision() {
+  const code = codeRevision();
+  let titles = '';
+  try { titles = q.get('SELECT titles FROM org_profile WHERE id = 1')?.titles || ''; } catch { titles = ''; }
+  if (!titles || titles === '{}') return code;
+  return crypto.createHash('sha256').update(code).update(titles).digest('hex').slice(0, 16);
+}
+
+function codeRevision() {
   if (cached) return cached;
   const hash = crypto.createHash('sha256');
   for (const file of [...filesUnder(KNOWLEDGE), ...BUILDERS.map((f) => path.join(HERE, f))]) {

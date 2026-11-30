@@ -14,7 +14,8 @@
  * translation of the text it replaced.
  */
 
-import { q } from '../db/index.js';
+import { q, fromJson } from '../db/index.js';
+import { cleanTitles, applyTitlesToText } from '../knowledge/titles.js';
 import {
   DOMAIN_INDEX, FRAMEWORKS, ROLE_LIBRARY, localisedModel, localisedRole,
   buildParameterSet, resolveText, domainName, arDomainName
@@ -128,14 +129,27 @@ function buildPhrases(org) {
   return map;
 }
 
-let cached = { org: null, map: null };
+let cached = { org: null, titles: null, map: null };
 
-/** The phrase map for the organisation as it is now; rebuilt when its name changes. */
+/**
+ * The phrase map for the organisation as it is now; rebuilt when its name or
+ * its job titles change. Stored English carries the organisation's titles, so
+ * each pair is also held with them, the Arabic side with its Arabic titles.
+ */
 function phrases() {
-  const row = q.get('SELECT org_name FROM org_profile WHERE id = 1');
+  const row = q.get('SELECT org_name, titles FROM org_profile WHERE id = 1');
   const org = { org_name: row?.org_name || undefined };
-  if (cached.map && cached.org === org.org_name) return cached.map;
-  cached = { org: org.org_name, map: buildPhrases(org) };
+  const titlesKey = row?.titles || '';
+  if (cached.map && cached.org === org.org_name && cached.titles === titlesKey) return cached.map;
+  const map = buildPhrases(org);
+  const titles = cleanTitles(fromJson(titlesKey, {}));
+  if (Object.keys(titles).length) {
+    for (const [en, ar] of [...map.entries()]) {
+      const titledEn = applyTitlesToText(en, titles, 'en');
+      if (titledEn !== en && !map.has(titledEn)) map.set(titledEn, applyTitlesToText(ar, titles, 'ar'));
+    }
+  }
+  cached = { org: org.org_name, titles: titlesKey, map };
   return cached.map;
 }
 
@@ -156,7 +170,7 @@ const PATTERNS = [
 ];
 
 /** Fields that identify rather than describe, and are never translated. */
-const KEEP = /(^id$|_id$|Id$|^reference$|^code$|_key$|Key$|^email$|^status$|^type$|_type$|^doc_type$|^language$|^provenance$|^mime$|^filename$|^sha256$|_at$|^at$|_date$|^role$)/;
+const KEEP = /(^id$|_id$|Id$|^reference$|^code$|_key$|Key$|^email$|^status$|^type$|_type$|^doc_type$|^language$|^provenance$|^mime$|^filename$|^sha256$|_at$|^at$|_date$|^role$|^en$|^ar$)/;
 
 /**
  * Arabic this server has sent, mapped back to the English it was made from.

@@ -26,6 +26,7 @@ import {
 import { titleCase } from '../lib/format.js';
 import { useLabels } from '../i18n/labels.js';
 import { useI18n } from '../i18n/index.jsx';
+import { TitlesTable } from '../components/TitlesEditor.jsx';
 
 const DEFAULT_TYPES = ['policy', 'standard', 'procedure', 'roles', 'raci', 'control_matrix'];
 
@@ -35,7 +36,7 @@ export default function Generator() {
   const { data: options, loading, error, reload } = useFetch('/generator/options');
   const navigate = useNavigate();
   const toast = useToast();
-  const { user } = useAuth();
+  const { user, can } = useAuth();
 
   const [step, setStep] = useState(0);
   const [docTypes, setDocTypes] = useState(DEFAULT_TYPES);
@@ -46,6 +47,10 @@ export default function Generator() {
   // By default the package is written in both languages, linked section by
   // section; the reader's language is the one they open first.
   const [bilingual, setBilingual] = useState(true);
+  // The organisation's titles for the roles and bodies this domain names,
+  // confirmed here and recorded for every document.
+  const [titleValues, setTitleValues] = useState({});
+  const [titlesTouched, setTitlesTouched] = useState(false);
   const [ownerId, setOwnerId] = useState('');
   const [approverId, setApproverId] = useState('');
   const [overrides, setOverrides] = useState({});
@@ -125,7 +130,8 @@ export default function Generator() {
     try {
       const res = await api.post('/generator/preview', {
         domainKey, docTypes, parameterOverrides: changedOverrides(), classification,
-        language: docLanguage
+        language: docLanguage,
+        ...(titlesTouched ? { titles: titleValues } : {})
       });
       setPreview(res);
       setPreviewTab(res.documents[0]?.docType || 'policy');
@@ -143,7 +149,8 @@ export default function Generator() {
       const res = await api.post('/generator/generate', {
         domainKey, docTypes, parameterOverrides: changedOverrides(),
         classification, ownerId: ownerId || null, approverId: approverId || null,
-        language: docLanguage, bilingual
+        language: docLanguage, bilingual,
+        ...(titlesTouched && can('settings:write') ? { titles: titleValues } : {})
       });
       toast.success(
         t('generatorUi.generatedToast', { count: res.documents.length }),
@@ -279,6 +286,18 @@ export default function Generator() {
               </div>
             )}
           </Card>
+
+          {domainDetail.titles?.length > 0 && (
+            <Card title={t('titles.generatorTitle')} subtitle={t('titles.generatorSubtitle')}>
+              <TitlesTable rows={domainDetail.titles} showDomains={false}
+                values={{ ...Object.fromEntries(domainDetail.titles.map((row) => [row.key, row.organisation || {}])), ...titleValues }}
+                disabled={!can('settings:write')}
+                onChange={(next) => { setTitleValues(next); setTitlesTouched(true); }} />
+              <p className="tiny muted" style={{ marginTop: 8, marginBottom: 0 }}>
+                {can('settings:write') ? t('titles.generatorNote') : t('titles.generatorReadOnly')}
+              </p>
+            </Card>
+          )}
 
           <Card title={t('generatorUi.agreedValuesTitle')}
             subtitle={t('generatorUi.agreedValuesSubtitle')}>

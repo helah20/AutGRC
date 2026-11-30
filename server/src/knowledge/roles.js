@@ -536,11 +536,25 @@ export const ROLE_INDEX = Object.fromEntries(ROLE_LIBRARY.map((r) => [r.code, r]
  * a RACI column headed by a code, or a responsibility list with Arabic and
  * English entries side by side, reads as a defect in the document.
  */
+// The organisation's own titles, in force while a document is built
+// (knowledge/titles.js). Building is synchronous, so one set applies at a time.
+let activeTitles = null;
+
+export function withTitles(titles, fn) {
+  const previous = activeTitles;
+  activeTitles = titles && Object.keys(titles).length ? titles : null;
+  try { return fn(); } finally { activeTitles = previous; }
+}
+
 export function localisedRole(code, language = 'en') {
   const role = ROLE_INDEX[code];
   if (!role) return null;
   const arabic = language === 'ar' ? arRole(code) : null;
-  return arabic ? { ...role, ...arabic, language: 'ar' } : { ...role, language: 'en' };
+  const base = arabic ? { ...role, ...arabic, language: 'ar' } : { ...role, language: 'en' };
+  const own = activeTitles?.[code]?.[language === 'ar' ? 'ar' : 'en'];
+  // The organisation's title replaces both the name and the short form, so a
+  // table cell and a sentence name the role the same way.
+  return own ? { ...base, name: own, shortName: own, titleSource: 'organisation' } : base;
 }
 
 export function localisedRoles(codes, language = 'en') {

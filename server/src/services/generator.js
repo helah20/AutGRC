@@ -24,6 +24,35 @@ import {
 } from './doc-builders.js';
 import { loadRegulatoryText } from './regulatory-text.js';
 import { contentRevision } from './content-revision.js';
+import { withTitles } from '../knowledge/roles.js';
+import { cleanTitles, applyTitlesToHtml, applyTitlesToText, titlesUsedBy, defaultTitle } from '../knowledge/titles.js';
+
+/** The organisation's titles from its profile, whichever form the profile row is in. */
+export function orgTitles(org) {
+  const raw = typeof org?.titles === 'string' ? fromJson(org.titles, {}) : org?.titles;
+  return cleanTitles(raw);
+}
+
+/** A built document with the organisation's titles in place of the platform's. */
+function titledDoc(doc, titles, language) {
+  if (!Object.keys(titles).length) return doc;
+  const T = (text) => applyTitlesToText(text, titles, language);
+  return {
+    ...doc,
+    title: T(doc.title),
+    sections: doc.sections.map((sec) => ({ ...sec, heading: T(sec.heading), body: applyTitlesToHtml(sec.body, titles, language) })),
+    flow: doc.flow ? JSON.parse(T(JSON.stringify(doc.flow))) : doc.flow
+  };
+}
+
+const CONTROL_TEXT = ['name', 'description', 'requirement', 'implementation', 'responsible_role', 'accountable_role', 'frequency', 'kpi', 'risk'];
+function titledControl(control, titles, language) {
+  if (!Object.keys(titles).length) return control;
+  const out = { ...control };
+  for (const field of CONTROL_TEXT) if (typeof out[field] === 'string') out[field] = applyTitlesToText(out[field], titles, language);
+  if (Array.isArray(out.evidenceItems)) out.evidenceItems = out.evidenceItems.map((e) => applyTitlesToText(e, titles, language));
+  return out;
+}
 import { indexDocument, indexControl, indexRole, indexEvidence, indexRaciActivity } from './search.js';
 
 export const DOC_TYPE_PREFIX = {
@@ -127,6 +156,19 @@ function collectAssumptions(org, model, params) {
       ['Assumed a mixed on-premises and cloud estate.', 'افتُرضت بيئة مختلطة بين الأنظمة الداخلية والسحابية.'],
       ['Platform-specific requirements may not apply, or may be missing.', 'قد لا تنطبق متطلبات خاصة بمنصات معينة، أو قد تكون ناقصة.']);
   }
+  // Titles the documents name that the organisation has not confirmed. They
+  // read as the platform's wording, and the document says so.
+  const titles = orgTitles(org);
+  const lang = ar ? 'ar' : 'en';
+  const unconfirmed = titlesUsedBy(model).filter((key) => !titles[key]?.[lang]);
+  if (unconfirmed.length) {
+    const names = unconfirmed.map((key) => defaultTitle(key, lang));
+    add(['Job titles', 'المسميات الوظيفية'],
+      [`These titles are the platform's wording, not yet confirmed by the organisation: ${names.join(', ')}.`,
+        `هذه المسميات من صياغة المنصة ولم تؤكدها الجهة بعد: ${names.join('، ')}.`],
+      ['Record the organisation\'s own titles under Settings, Job titles; every document then uses them.',
+        'سجّل مسميات الجهة في الإعدادات، المسميات الوظيفية، فتستخدمها جميع الوثائق.']);
+  }
   // Named by their labels, not their internal keys.
   const examples = Object.keys(model.parameters).slice(0, 3)
     .map((name) => (ar && arParameterLabel(name)) || name.replace(/([A-Z])/g, ' $1').toLowerCase().trim());
@@ -151,6 +193,11 @@ function collectAssumptions(org, model, params) {
  * @param {string}   opts.provider          Label recorded on generation metadata.
  */
 export function generatePackage(opts) {
+  const titles = orgTitles(opts.org);
+  return withTitles(titles, () => generatePackageWithTitles(opts, titles));
+}
+
+function generatePackageWithTitles(opts, titles) {
   const {
     domainKey,
     docTypes = ['policy', 'standard', 'procedure', 'roles', 'raci', 'control_matrix'],
@@ -207,7 +254,7 @@ export function generatePackage(opts) {
       id: id('ctl'),
       control_id: (documentsOnly && existingByRequirement[req.key]) || controlIdFor(i + 1),
       requirementKey: req.key,
-      ...controlText(model, req, params, documentLanguage),
+      ...titledControl(controlText(model, req, params, documentLanguage), titles, documentLanguage),
       control_type: req.controlType,
       control_nature: req.controlNature,
       risk_rating: req.riskRating,
@@ -233,7 +280,7 @@ export function generatePackage(opts) {
     .filter((t) => docTypes.includes(t));
 
   // One language is in effect for the whole synchronous build.
-  const built = withLanguage(documentLanguage, () => ordered.map((t) => ({ type: t, doc: builders[t]() })));
+  const built = withLanguage(documentLanguage, () => ordered.map((t) => ({ type: t, doc: titledDoc(builders[t](), titles, documentLanguage) })));
 
   // ------------------------------------------------------------- persist --
   const run = db.transaction(() => {
@@ -521,7 +568,17 @@ export function controlText(model, req, params, language) {
 }
 
 /** Preview a package without persisting it — used by the wizard. */
-export function previewPackage({
+export function previewPackage(opts) {
+  const titles = orgTitles(opts.org);
+  const out = withTitles(titles, () => previewPackageWithTitles(opts));
+  return {
+    ...out,
+    controls: out.controls.map((c) => titledControl(c, titles, out.language)),
+    documents: out.documents.map((d) => titledDoc(d, titles, out.language))
+  };
+}
+
+function previewPackageWithTitles({
   domainKey, docTypes, frameworkCodes = [], org = {}, parameterOverrides = {}, language = 'en'
 }) {
   const model = localisedModel(domainKey, language);

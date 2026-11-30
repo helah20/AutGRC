@@ -206,6 +206,28 @@ export default {
     blockedTitle: 'Setup is not complete',
     blockedBody: 'An administrator or GRC manager needs to record which frameworks and regulations apply to this organisation before documents can be generated. Ask them to sign in and complete setup.'
   },
+  titles: {
+    title: 'Job titles',
+    subtitle: 'The titles your documents name, in Arabic and English. Every document uses what you record here, and a change reaches documents already generated: drafts are updated, published documents are marked as having an update.',
+    colTitle: 'Role or body',
+    colArabic: 'Your title in Arabic',
+    colEnglish: 'Your title in English',
+    colUsedIn: 'Used in',
+    domainCount: '{count} domain(s)',
+    confirmed: 'Confirmed',
+    unconfirmed: 'Not confirmed',
+    kind: { role: 'Role', body: 'Committee or board', team: 'Team' },
+    search: 'Search titles',
+    onlyUnconfirmed: 'Only unconfirmed ({count})',
+    save: 'Save titles',
+    saved: 'Titles saved',
+    savedBody: '{updated} draft document(s) updated; {flagged} published document(s) marked as having an update.',
+    footnote: 'The grey text is the platform\'s wording, shown only as a hint. Until you type your own title, documents use the platform\'s wording and list it under their assumptions as not confirmed. Quoted regulatory controls keep the regulator\'s own wording.',
+    generatorTitle: 'Job titles in these documents',
+    generatorSubtitle: 'Confirm what your organisation calls each role and body these documents name. Left blank, the platform\'s wording is used and reported as unconfirmed.',
+    generatorNote: 'Saved for the organisation when you generate, so every document uses the same titles. Also editable under Settings, Job titles.',
+    generatorReadOnly: 'Your role cannot change the organisation\'s titles. An administrator records them under Settings, Job titles.'
+  },
   bilingual: {
     title: 'Arabic and English',
     inStep: 'Both language versions are in step.',
@@ -1618,6 +1640,7 @@ export default {
     no: 'No',
     listSeparator: ', ',
     tabs: {
+      titles: 'Job titles',
       riskMethodology: 'Risk methodology',
       brand: 'Document identity',
       organisation: 'Organisation',

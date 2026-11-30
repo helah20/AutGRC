@@ -3,7 +3,9 @@
 import express from 'express';
 import { z } from 'zod';
 import { q } from '../db/index.js';
-import { authenticate, requirePermission, audit } from '../middleware/auth.js';
+import { authenticate, requirePermission, audit, can } from '../middleware/auth.js';
+import { titlesForDomain, saveTitles, storedTitles } from '../services/titles.js';
+import { cleanTitles } from '../knowledge/titles.js';
 import { asyncHandler, validate, HttpError } from '../middleware/errors.js';
 import { generatePackage, previewPackage, DOC_TYPE_LABEL } from '../services/generator.js';
 import { DOMAIN_META, DOMAIN_MODELS, FRAMEWORKS, buildParameterSet, ROLE_LIBRARY, arParameterLabel, localisedModel } from '../knowledge/index.js';
@@ -70,7 +72,9 @@ router.get('/domains/:key', asyncHandler(async (req, res) => {
     })),
     procedureSteps: model.procedure.steps.map((s) => ({ name: s.name, actor: s.actor, hasDecision: Boolean(s.decision) })),
     roles: model.roles,
-    raciActivities: model.raciActivities.length
+    raciActivities: model.raciActivities.length,
+    // The titles this domain's documents name, for the organisation to confirm.
+    titles: titlesForDomain(model.key)
   });
 }));
 
@@ -91,15 +95,20 @@ const generateSchema = z.object({
   translationOf: z.string().nullable().optional(),
   // Produce the package in both languages at once, linked as one document
   // each, so the Arabic and English texts are edited and approved together.
-  bilingual: z.boolean().default(true)
+  bilingual: z.boolean().default(true),
+  // The organisation's titles, confirmed in the wizard. Recorded for the
+  // organisation (not this package), so every document uses the same ones.
+  titles: z.record(z.object({ en: z.string().max(120).optional(), ar: z.string().max(120).optional() })).optional()
 });
 
 router.post('/preview', requirePermission('generate:run'), validate(generateSchema), asyncHandler(async (req, res) => {
+  // The preview shows the titles as the wizard has them, saved or not.
+  const org = getOrgProfile();
   const preview = previewPackage({
     domainKey: req.body.domainKey,
     docTypes: req.body.docTypes,
     frameworkCodes: applicableFrameworkCodes(),
-    org: getOrgProfile(),
+    org: req.body.titles ? { ...org, titles: { ...org.titles, ...req.body.titles } } : org,
     parameterOverrides: req.body.parameterOverrides,
     language: req.body.language
   });
@@ -109,6 +118,14 @@ router.post('/preview', requirePermission('generate:run'), validate(generateSche
 router.post('/generate', requirePermission('generate:run'), validate(generateSchema), asyncHandler(async (req, res) => {
   assertActiveUser(req.body.ownerId, 'The owner');
   assertActiveUser(req.body.approverId, 'The approver');
+  if (req.body.titles && can(req.user.role, 'settings:write') && q.get('SELECT id FROM org_profile WHERE id = 1')) {
+    // Only what changed: the wizard sends the domain's titles, not every one.
+    const merged = { ...storedTitles(), ...req.body.titles };
+    if (JSON.stringify(cleanTitles(merged)) !== JSON.stringify(storedTitles())) {
+      saveTitles(merged);
+      audit(req, { action: 'settings:titles', entityType: 'org_profile', summary: 'Recorded organisation job titles from the generator' });
+    }
+  }
   const org = getOrgProfile();
   const result = generatePackage({
     domainKey: req.body.domainKey,
