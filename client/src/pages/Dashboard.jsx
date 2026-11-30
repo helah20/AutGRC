@@ -10,6 +10,7 @@ import { formatDate, relativeTime, titleCase, CHART_COLORS, TONE_COLORS } from '
 import { IconWand, IconAlert, IconClock, IconDocument, IconChart, IconArrowRight } from '../components/Icons.jsx';
 import { useI18n } from '../i18n/index.jsx';
 import { useLabels } from '../i18n/labels.js';
+import { useSimpleMode } from '../lib/simpleMode.js';
 
 const chartAxis = { stroke: 'var(--text-faint)', fontSize: 11 };
 
@@ -34,6 +35,7 @@ function ChartTooltip({ active, payload, label }) {
 export default function Dashboard() {
   const { data, loading, error, reload } = useFetch('/dashboard');
   const { user, org, can } = useAuth();
+  const { simple } = useSimpleMode();
   const { t, formatNumber, formatPercent } = useI18n();
   const labels = useLabels();
 
@@ -64,7 +66,7 @@ export default function Dashboard() {
         <div className="page-head-text">
           <h1 className="page-title">{t('dashboard.title')}</h1>
           <p className="page-sub">
-            {t('dashboard.summary', {
+            {simple ? t('dashboard.summarySimple', { org: org?.org_name || '', documents: formatNumber(k.totalDocuments) }) : t('dashboard.summary', {
               org: org?.org_name || '',
               documents: formatNumber(k.totalDocuments),
               controls: formatNumber(k.controls),
@@ -73,7 +75,7 @@ export default function Dashboard() {
           </p>
         </div>
         <div className="page-actions">
-          <Link className="btn" to="/reports"><IconChart />{t('dashboard.reports')}</Link>
+          {!simple && <Link className="btn" to="/reports"><IconChart />{t('dashboard.reports')}</Link>}
           {can('generate:run') && <Link className="btn btn-primary" to="/generator"><IconWand />{t('dashboard.generate')}</Link>}
         </div>
       </div>
@@ -89,7 +91,7 @@ export default function Dashboard() {
               </p>
             </div>
           )}
-          {k.criticalFindings > 0 && (
+          {!simple && k.criticalFindings > 0 && (
             <div className="callout" data-callout="danger" style={{ margin: 0 }}>
               <strong>{t('dashboard.findingsTitle', { count: formatNumber(k.criticalFindings) })}</strong>
               <p style={{ marginBottom: 0 }}>
@@ -104,138 +106,168 @@ export default function Dashboard() {
       <div className="grid grid-kpi" style={{ marginBottom: 16 }}>
         <Kpi to="/documents" label={t('dashboard.kpiTotalDocuments')} value={formatNumber(k.totalDocuments)}
           meta={t('dashboard.kpiTotalDocumentsMeta', { published: formatNumber(k.published), draft: formatNumber(k.draft) })} />
-        <Kpi to="/policies" label={t('dashboard.kpiPolicies')} value={formatNumber(k.policies)} meta={t('dashboard.kpiPoliciesMeta')} />
-        <Kpi to="/standards" label={t('dashboard.kpiStandards')} value={formatNumber(k.standards)} meta={t('dashboard.kpiStandardsMeta')} />
-        <Kpi to="/procedures" label={t('dashboard.kpiProcedures')} value={formatNumber(k.procedures)} meta={t('dashboard.kpiProceduresMeta')} />
-        <Kpi to="/controls" label={t('dashboard.kpiControls')} value={formatNumber(k.controls)} meta={t('dashboard.kpiControlsMeta', { evidence: formatNumber(k.evidence) })} />
-        <Kpi to="/roles" label={t('dashboard.kpiRoles')} value={formatNumber(k.roles)} meta={t('dashboard.kpiRolesMeta', { matrices: formatNumber(k.raciMatrices) })} />
-        <Kpi to="/frameworks" label={t('dashboard.kpiCoverage')} value={formatPercent(k.complianceCoverage)} tone={coverageTone}
-          progress={k.complianceCoverage}
-          meta={t('dashboard.kpiCoverageMeta', { count: formatNumber(mandatoryCount) })} />
+        {!simple && (
+          <Kpi to="/policies" label={t('dashboard.kpiPolicies')} value={formatNumber(k.policies)} meta={t('dashboard.kpiPoliciesMeta')} />
+        )}
+        {!simple && (
+          <Kpi to="/standards" label={t('dashboard.kpiStandards')} value={formatNumber(k.standards)} meta={t('dashboard.kpiStandardsMeta')} />
+        )}
+        {!simple && (
+          <Kpi to="/procedures" label={t('dashboard.kpiProcedures')} value={formatNumber(k.procedures)} meta={t('dashboard.kpiProceduresMeta')} />
+        )}
+        {!simple && (
+          <Kpi to="/controls" label={t('dashboard.kpiControls')} value={formatNumber(k.controls)} meta={t('dashboard.kpiControlsMeta', { evidence: formatNumber(k.evidence) })} />
+        )}
+        {!simple && (
+          <Kpi to="/roles" label={t('dashboard.kpiRoles')} value={formatNumber(k.roles)} meta={t('dashboard.kpiRolesMeta', { matrices: formatNumber(k.raciMatrices) })} />
+        )}
+        {!simple && (
+          <Kpi to="/frameworks" label={t('dashboard.kpiCoverage')} value={formatPercent(k.complianceCoverage)} tone={coverageTone}
+            progress={k.complianceCoverage}
+            meta={t('dashboard.kpiCoverageMeta', { count: formatNumber(mandatoryCount) })} />
+        )}
         <Kpi to="/documents" label={t('dashboard.kpiUnderReview')} value={formatNumber(k.underReview)} tone={k.underReview ? 'warn' : undefined} meta={t('dashboard.kpiUnderReviewMeta')} />
         <Kpi to="/my-work" label={t('dashboard.kpiReviewDue')} value={formatNumber(k.reviewDue)} tone={k.overdue ? 'danger' : 'warn'} meta={t('dashboard.kpiReviewDueMeta', { overdue: formatNumber(k.overdue) })} />
-        <Kpi to="/findings" label={t('dashboard.kpiOpenFindings')} value={formatNumber(k.openFindings)} tone={k.criticalFindings ? 'danger' : undefined}
-          meta={t('dashboard.kpiOpenFindingsMeta', { critical: formatNumber(k.criticalFindings) })} />
+        {!simple && (
+          <Kpi to="/findings" label={t('dashboard.kpiOpenFindings')} value={formatNumber(k.openFindings)} tone={k.criticalFindings ? 'danger' : undefined}
+            meta={t('dashboard.kpiOpenFindingsMeta', { critical: formatNumber(k.criticalFindings) })} />
+        )}
       </div>
 
-      <div className="grid grid-2" style={{ marginBottom: 14 }}>
-        <Card title={t('dashboard.frameworkCoverage')} subtitle={t('dashboard.frameworkCoverageSub')}>
-          {c.coverage.length ? (
-            <div className="stack-sm">
-              {c.coverage.map((f) => (
-                <div key={f.code} className="between" style={{ gap: 14 }}>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="row-tight">
-                      <span className="strong small">{f.code}</span>
-                      {f.is_mandatory ? <Badge tone="info">{t('dashboard.mandatory')}</Badge> : <Badge tone="neutral">{t('dashboard.adopted')}</Badge>}
+      {!simple && (
+        <div className="grid grid-2" style={{ marginBottom: 14 }}>
+        {!simple && (
+          <Card title={t('dashboard.frameworkCoverage')} subtitle={t('dashboard.frameworkCoverageSub')}>
+            {c.coverage.length ? (
+              <div className="stack-sm">
+                {c.coverage.map((f) => (
+                  <div key={f.code} className="between" style={{ gap: 14 }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div className="row-tight">
+                        <span className="strong small">{f.code}</span>
+                        {f.is_mandatory ? <Badge tone="info">{t('dashboard.mandatory')}</Badge> : <Badge tone="neutral">{t('dashboard.adopted')}</Badge>}
+                      </div>
+                      <div className="tiny muted truncate">{t('dashboard.coverageDetail', {
+                        covered: formatNumber(f.covered), total: formatNumber(f.total),
+                        partial: formatNumber(f.partial), notCovered: formatNumber(f.notCovered)
+                      })}</div>
                     </div>
-                    <div className="tiny muted truncate">{t('dashboard.coverageDetail', {
-                      covered: formatNumber(f.covered), total: formatNumber(f.total),
-                      partial: formatNumber(f.partial), notCovered: formatNumber(f.notCovered)
-                    })}</div>
+                    <CoverageBar value={f.coverage} />
                   </div>
-                  <CoverageBar value={f.coverage} />
-                </div>
-              ))}
-            </div>
-          ) : <Empty title={t('dashboard.noFrameworks')} />}
-        </Card>
+                ))}
+              </div>
+            ) : <Empty title={t('dashboard.noFrameworks')} />}
+          </Card>
+        )}
 
-        <Card title={t('dashboard.byStatus')}>
-          <div style={{ height: 232 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={c.byStatus} margin={{ top: 6, right: 6, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="name" {...chartAxis} tickLine={false} axisLine={false} interval={0} angle={-14} textAnchor="end" height={54} />
-                <YAxis {...chartAxis} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(v) => formatNumber(v)} />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: 'var(--bg-hover)' }} />
-                <Bar dataKey="value" name={t('nav.allDocuments')} radius={[4, 4, 0, 0]}>
-                  {c.byStatus.map((entry) => (
-                    <Cell key={entry.key} fill={
-                      entry.key === 'published' ? TONE_COLORS.ok
-                        : entry.key === 'under_review' || entry.key === 'under_revision' ? TONE_COLORS.warn
-                        : entry.key === 'approved' ? TONE_COLORS.info
-                        : TONE_COLORS.neutral} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-      </div>
-
-      <div className="grid grid-3" style={{ marginBottom: 14 }}>
-        <Card title={t('dashboard.byType')}>
-          <div style={{ height: 210 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={c.byType} dataKey="value" nameKey="name" innerRadius={46} outerRadius={74} paddingAngle={2}>
-                  {c.byType.map((entry, i) => <Cell key={entry.key} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
-                </Pie>
-                <Tooltip content={<ChartTooltip />} />
-                <Legend wrapperStyle={{ fontSize: 11 }} iconSize={8} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        <Card title={t('dashboard.byRisk')}>
-          <div style={{ height: 210 }}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={c.controlsByRisk} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
-                <XAxis type="number" {...chartAxis} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(v) => formatNumber(v)} />
-                <YAxis type="category" dataKey="name" {...chartAxis} tickLine={false} axisLine={false}
-                  width={64} tickFormatter={titleCase} />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: 'var(--bg-hover)' }} />
-                <Bar dataKey="value" name={t('nav.controls')} radius={[0, 4, 4, 0]}>
-                  {c.controlsByRisk.map((e) => <Cell key={e.name} fill={TONE_COLORS[e.name === 'critical' ? 'critical' : e.name === 'high' ? 'danger' : e.name === 'medium' ? 'warn' : 'ok']} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-
-        <Card title={t('dashboard.findingsByCategory')}>
-          {c.findingsByCategory.length ? (
-            <div style={{ height: 210 }}>
+        {!simple && (
+          <Card title={t('dashboard.byStatus')}>
+            <div style={{ height: 232 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={c.findingsByCategory} margin={{ top: 4, right: 6, left: -18, bottom: 0 }}>
+                <BarChart data={c.byStatus} margin={{ top: 6, right: 6, left: -16, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="name" {...chartAxis} tickLine={false} axisLine={false}
-                    angle={-28} textAnchor="end" height={62} interval={0} tickFormatter={titleCase} />
+                  <XAxis dataKey="name" {...chartAxis} tickLine={false} axisLine={false} interval={0} angle={-14} textAnchor="end" height={54} />
                   <YAxis {...chartAxis} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(v) => formatNumber(v)} />
                   <Tooltip content={<ChartTooltip />} cursor={{ fill: 'var(--bg-hover)' }} />
-                  <Bar dataKey="value" name={t('nav.findings')} fill={TONE_COLORS.warn} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="value" name={t('nav.allDocuments')} radius={[4, 4, 0, 0]}>
+                    {c.byStatus.map((entry) => (
+                      <Cell key={entry.key} fill={
+                        entry.key === 'published' ? TONE_COLORS.ok
+                          : entry.key === 'under_review' || entry.key === 'under_revision' ? TONE_COLORS.warn
+                          : entry.key === 'approved' ? TONE_COLORS.info
+                          : TONE_COLORS.neutral} />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          ) : <Empty title={t('dashboard.noOpenFindings')} >{t('dashboard.noOpenFindingsBody')}</Empty>}
-        </Card>
-      </div>
+          </Card>
+        )}
+        </div>
+      )}
 
-      <div className="grid grid-2" style={{ marginBottom: 14 }}>
-        <Card title={t('dashboard.domainCoverage')} subtitle={t('dashboard.domainCoverageSub')}>
-          <div className="table-wrap" style={{ maxHeight: 330, overflowY: 'auto' }}>
-            <table className="data">
-              <thead><tr><th>{t('dashboard.columnDomain')}</th><th className="num">{t('nav.allDocuments')}</th><th className="num">{t('dashboard.columnPublished')}</th><th className="num">{t('dashboard.columnControls')}</th><th className="num">{t('dashboard.columnEvidence')}</th></tr></thead>
-              <tbody>
-                {c.byDomain.map((d) => (
-                  <tr key={d.key}>
-                    <td>
-                      <Link to={`/documents?domain=${d.key}`} className="cell-title">{labels.domain(d.key, d.name)}</Link>
-                      <div className="cell-sub">{labels.domainCategory(d.category, d.categoryLabel)}</div>
-                    </td>
-                    <td className="num">{d.documents}</td>
-                    <td className="num">{d.published}</td>
-                    <td className="num">{d.controls}</td>
-                    <td className="num">{d.evidence}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+      {!simple && (
+        <div className="grid grid-3" style={{ marginBottom: 14 }}>
+        {!simple && (
+          <Card title={t('dashboard.byType')}>
+            <div style={{ height: 210 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={c.byType} dataKey="value" nameKey="name" innerRadius={46} outerRadius={74} paddingAngle={2}>
+                    {c.byType.map((entry, i) => <Cell key={entry.key} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
+                  </Pie>
+                  <Tooltip content={<ChartTooltip />} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} iconSize={8} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+        )}
+
+        {!simple && (
+          <Card title={t('dashboard.byRisk')}>
+            <div style={{ height: 210 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={c.controlsByRisk} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
+                  <XAxis type="number" {...chartAxis} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(v) => formatNumber(v)} />
+                  <YAxis type="category" dataKey="name" {...chartAxis} tickLine={false} axisLine={false}
+                    width={64} tickFormatter={titleCase} />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: 'var(--bg-hover)' }} />
+                  <Bar dataKey="value" name={t('nav.controls')} radius={[0, 4, 4, 0]}>
+                    {c.controlsByRisk.map((e) => <Cell key={e.name} fill={TONE_COLORS[e.name === 'critical' ? 'critical' : e.name === 'high' ? 'danger' : e.name === 'medium' ? 'warn' : 'ok']} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+        )}
+
+        {!simple && (
+          <Card title={t('dashboard.findingsByCategory')}>
+            {c.findingsByCategory.length ? (
+              <div style={{ height: 210 }}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={c.findingsByCategory} margin={{ top: 4, right: 6, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                    <XAxis dataKey="name" {...chartAxis} tickLine={false} axisLine={false}
+                      angle={-28} textAnchor="end" height={62} interval={0} tickFormatter={titleCase} />
+                    <YAxis {...chartAxis} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(v) => formatNumber(v)} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ fill: 'var(--bg-hover)' }} />
+                    <Bar dataKey="value" name={t('nav.findings')} fill={TONE_COLORS.warn} radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : <Empty title={t('dashboard.noOpenFindings')} >{t('dashboard.noOpenFindingsBody')}</Empty>}
+          </Card>
+        )}
+        </div>
+      )}
+
+      <div className={simple ? 'grid' : 'grid grid-2'} style={{ marginBottom: 14 }}>
+        {!simple && (
+          <Card title={t('dashboard.domainCoverage')} subtitle={t('dashboard.domainCoverageSub')}>
+            <div className="table-wrap" style={{ maxHeight: 330, overflowY: 'auto' }}>
+              <table className="data">
+                <thead><tr><th>{t('dashboard.columnDomain')}</th><th className="num">{t('nav.allDocuments')}</th><th className="num">{t('dashboard.columnPublished')}</th><th className="num">{t('dashboard.columnControls')}</th><th className="num">{t('dashboard.columnEvidence')}</th></tr></thead>
+                <tbody>
+                  {c.byDomain.map((d) => (
+                    <tr key={d.key}>
+                      <td>
+                        <Link to={`/documents?domain=${d.key}`} className="cell-title">{labels.domain(d.key, d.name)}</Link>
+                        <div className="cell-sub">{labels.domainCategory(d.category, d.categoryLabel)}</div>
+                      </td>
+                      <td className="num">{d.documents}</td>
+                      <td className="num">{d.published}</td>
+                      <td className="num">{d.controls}</td>
+                      <td className="num">{d.evidence}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
 
         <Card title={t('dashboard.reviewSchedule')} subtitle={t('dashboard.reviewScheduleSub')}
           actions={<Link className="btn btn-sm" to="/documents?reviewDue=true">{t('dashboard.viewAll')}</Link>}>
@@ -263,7 +295,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid grid-3">
+      <div className={simple ? 'grid' : 'grid grid-3'}>
         <Card title={t('dashboard.recentlyUpdated')}>
           {data.recentlyUpdated.length ? (
             <div className="stack-sm">
@@ -278,39 +310,43 @@ export default function Dashboard() {
           ) : <Empty icon={IconDocument} title={t('dashboard.noDocuments')} />}
         </Card>
 
-        <Card title={t('dashboard.highestSeverity')}
-          actions={<Link className="btn btn-sm" to="/findings">{t('dashboard.allFindings')}</Link>}>
-          {data.topFindings.length ? (
-            <div className="stack-sm">
-              {data.topFindings.slice(0, 6).map((f) => (
-                <div key={f.id}>
-                  <div className="row-tight"><SeverityBadge severity={f.severity} /><span className="tiny muted">{labels.findingCategory(f.category, titleCase(f.category))}</span></div>
-                  <div className="small" style={{ marginTop: 2 }}>{f.title}</div>
-                  <div className="tiny muted truncate">{f.location}</div>
-                </div>
-              ))}
-            </div>
-          ) : <Empty icon={IconAlert} title={t('dashboard.noOpenFindings')} />}
-        </Card>
-
-        <Card title={t('dashboard.recentActivity')} subtitle={t('dashboard.recentActivitySub')}>
-          {data.recentActivity.length ? (
-            <div className="stack-sm">
-              {data.recentActivity.slice(0, 8).map((a, i) => (
-                <div key={i} style={{ display: 'flex', gap: 8 }}>
-                  <span style={{
-                    width: 6, height: 6, borderRadius: 3, marginTop: 6, flex: '0 0 auto',
-                    background: a.outcome === 'success' ? 'var(--ok)' : a.outcome === 'denied' ? 'var(--danger)' : 'var(--warn)'
-                  }} />
-                  <div style={{ minWidth: 0 }}>
-                    <div className="small truncate">{labels.activity(a)}</div>
-                    <div className="tiny muted">{a.user_email || t('activity.system')} · {relativeTime(a.at)}</div>
+        {!simple && (
+          <Card title={t('dashboard.highestSeverity')}
+            actions={<Link className="btn btn-sm" to="/findings">{t('dashboard.allFindings')}</Link>}>
+            {data.topFindings.length ? (
+              <div className="stack-sm">
+                {data.topFindings.slice(0, 6).map((f) => (
+                  <div key={f.id}>
+                    <div className="row-tight"><SeverityBadge severity={f.severity} /><span className="tiny muted">{labels.findingCategory(f.category, titleCase(f.category))}</span></div>
+                    <div className="small" style={{ marginTop: 2 }}>{f.title}</div>
+                    <div className="tiny muted truncate">{f.location}</div>
                   </div>
-                </div>
-              ))}
-            </div>
-          ) : <Empty title={t('dashboard.noActivity')} />}
-        </Card>
+                ))}
+              </div>
+            ) : <Empty icon={IconAlert} title={t('dashboard.noOpenFindings')} />}
+          </Card>
+        )}
+
+        {!simple && (
+          <Card title={t('dashboard.recentActivity')} subtitle={t('dashboard.recentActivitySub')}>
+            {data.recentActivity.length ? (
+              <div className="stack-sm">
+                {data.recentActivity.slice(0, 8).map((a, i) => (
+                  <div key={i} style={{ display: 'flex', gap: 8 }}>
+                    <span style={{
+                      width: 6, height: 6, borderRadius: 3, marginTop: 6, flex: '0 0 auto',
+                      background: a.outcome === 'success' ? 'var(--ok)' : a.outcome === 'denied' ? 'var(--danger)' : 'var(--warn)'
+                    }} />
+                    <div style={{ minWidth: 0 }}>
+                      <div className="small truncate">{labels.activity(a)}</div>
+                      <div className="tiny muted">{a.user_email || t('activity.system')} · {relativeTime(a.at)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : <Empty title={t('dashboard.noActivity')} />}
+          </Card>
+        )}
       </div>
     </>
   );

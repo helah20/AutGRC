@@ -20,6 +20,7 @@ import {
 } from '../components/Icons.jsx';
 import { useLabels } from '../i18n/labels.js';
 import { useI18n } from '../i18n/index.jsx';
+import { useSimpleMode } from '../lib/simpleMode.js';
 
 /** Classification values are API keys; the label is looked up at render time. */
 function classificationLabel(t, value) {
@@ -40,6 +41,7 @@ export default function DocumentDetail() {
   const navigate = useNavigate();
   const toast = useToast();
   const { can, user } = useAuth();
+  const { simple } = useSimpleMode();
 
   const { data, loading, error, reload } = useFetch(`/documents/${id}`);
   const { data: directory } = useFetch('/admin/directory');
@@ -331,7 +333,7 @@ export default function DocumentDetail() {
     { key: 'content', label: t('documentDetail.tabContent'), count: data.sections.length },
     ...(data.flow ? [{ key: 'flow', label: t('documentDetail.processFlow') }] : []),
     { key: 'review', label: t('documentDetail.tabQuality'), count: openFindings.length || undefined },
-    { key: 'traceability', label: t('documentDetail.tabTraceability'), count: data.controls.length || undefined },
+    ...(simple ? [] : [{ key: 'traceability', label: t('documentDetail.tabTraceability'), count: data.controls.length || undefined }]),
     { key: 'history', label: t('documentDetail.tabHistory'), count: data.versions.length },
     { key: 'comments', label: t('documentDetail.tabComments'), count: data.comments.length || undefined }
   ];

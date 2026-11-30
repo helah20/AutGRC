@@ -11,6 +11,8 @@ export default {
   },
 
   nav: {
+    showAll: 'Show all sections',
+    showSimple: 'Simple menu',
     mbss: 'Baselines (MBSS)',
     help: 'Help',
     docs: 'Platform guide',
@@ -859,6 +861,7 @@ export default {
     daysLeft: { one: '{count} day', other: '{count} days' },
     title: 'Governance Dashboard',
     loading: 'Loading the governance position…',
+    summarySimple: '{org}: {documents} governance documents.',
     summary: '{org} — the current position across {documents} governance documents, {controls} controls and {requirements} catalogued framework requirements.',
     generate: 'Generate documents',
     reports: 'Reports',

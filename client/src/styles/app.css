@@ -762,3 +762,7 @@ table.data .cell-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 
 @media (max-width: 1000px) {
   .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 39; background: rgba(8, 18, 32, .45); }
 }
+
+/* The switch between the simple menu and every section. */
+.nav-mode-toggle { width: 100%; border: none; background: none; cursor: pointer; text-align: start; font: inherit; opacity: .8; }
+.nav-mode-toggle:hover { opacity: 1; }

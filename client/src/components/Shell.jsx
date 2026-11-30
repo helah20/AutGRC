@@ -7,6 +7,7 @@ import { api } from '../lib/api.js';
 import { initials, relativeTime } from '../lib/format.js';
 import { useLabels } from '../i18n/labels.js';
 import { useI18n } from '../i18n/index.jsx';
+import { useSimpleMode } from '../lib/simpleMode.js';
 import {
   IconDashboard, IconDocument, IconWand, IconUsers, IconGrid, IconShield, IconLayers,
   IconLink, IconArchive, IconChart, IconSettings, IconSearch, IconUpload, IconAlert,
@@ -18,15 +19,15 @@ const NAV = [
   {
     labelKey: 'nav.overview',
     items: [
-      { to: '/dashboard', labelKey: 'nav.dashboard', icon: IconDashboard },
-      { to: '/my-work', labelKey: 'nav.myWork', icon: IconInbox, countKey: 'myWork', tone: 'warn' },
-      { to: '/generator', labelKey: 'nav.generate', icon: IconWand, permission: 'generate:run' }
+      { to: '/dashboard', labelKey: 'nav.dashboard', icon: IconDashboard, core: true },
+      { to: '/my-work', labelKey: 'nav.myWork', icon: IconInbox, countKey: 'myWork', tone: 'warn', core: true },
+      { to: '/generator', labelKey: 'nav.generate', icon: IconWand, permission: 'generate:run', core: true }
     ]
   },
   {
     labelKey: 'nav.library',
     items: [
-      { to: '/documents', labelKey: 'nav.allDocuments', icon: IconDocument, countKey: 'totalDocuments' },
+      { to: '/documents', labelKey: 'nav.allDocuments', icon: IconDocument, countKey: 'totalDocuments', core: true },
       { to: '/policies', labelKey: 'nav.policies', icon: IconBook, countKey: 'policies' },
       { to: '/standards', labelKey: 'nav.standards', icon: IconLayers, countKey: 'standards' },
       { to: '/procedures', labelKey: 'nav.procedures', icon: IconGrid, countKey: 'procedures' },
@@ -83,6 +84,7 @@ export default function Shell({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [counts, setCounts] = useState({});
+  const { simple, setFull } = useSimpleMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('autgrc-theme') || 'light');
@@ -142,7 +144,9 @@ export default function Shell({ children }) {
 
         <div className="sidebar-scroll">
           {NAV.map((group) => {
-            const items = group.items.filter((i) => !i.permission || can(i.permission));
+            // The simple interface lists the core screens only; the others stay
+            // reachable by link and search, and return with "Show all sections".
+            const items = group.items.filter((i) => (!i.permission || can(i.permission)) && (!simple || i.core || location.pathname.startsWith(i.to)));
             if (!items.length) return null;
             const hasActive = items.some((i) => location.pathname === i.to || location.pathname.startsWith(`${i.to}/`));
             // A group holding the current page always shows it, whatever was folded.
@@ -175,6 +179,9 @@ export default function Shell({ children }) {
           <NavLink to="/settings" className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}>
             <IconSettings /><span className="nav-item-label">{t('nav.settings')}</span>
           </NavLink>
+          <button type="button" className="nav-item nav-mode-toggle" onClick={() => setFull(simple)}>
+            <IconGrid /><span className="nav-item-label">{simple ? t('nav.showAll') : t('nav.showSimple')}</span>
+          </button>
         </div>
 
         <div className="sidebar-footer">
