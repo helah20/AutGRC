@@ -329,11 +329,11 @@ export const ACCESS_DOMAINS = {
         'Segregation-of-duties conflict decisions and exceptions (retained 3 years)'
       ],
       kpis: [
-        { name: 'Provisioning timeliness', target: '95% of approved requests fulfilled within {{provisioningSla}}' },
-        { name: 'Revocation timeliness', target: '100% of leaver revocations within {{revocationSla}}' },
-        { name: 'Access review completion', target: '{{accessRecertCompletionTarget}}' },
-        { name: 'MFA coverage for privileged accounts', target: '{{mfaCoverageTarget}}' },
-        { name: 'Unauthorised provisioning events', target: '0 per quarter' }
+        { name: 'Provisioning timeliness', target: '95% of approved requests fulfilled within {{provisioningSla}}', requirementKey: 'access_authorisation', method: 'Approved requests fulfilled within the provisioning service level ÷ all approved requests' },
+        { name: 'Revocation timeliness', target: '100% of leaver revocations within {{revocationSla}}', requirementKey: 'joiner_mover_leaver', method: 'Leaver revocations completed within the revocation service level ÷ all leaver events' },
+        { name: 'Access review completion', target: '{{accessRecertCompletionTarget}}', requirementKey: 'access_review', method: 'In-scope accounts certified in the review cycle ÷ all in-scope accounts' },
+        { name: 'MFA coverage for privileged accounts', target: '{{mfaCoverageTarget}}', requirementKey: 'mfa_privileged', method: 'Privileged accounts with multi-factor authentication enforced ÷ all privileged accounts' },
+        { name: 'Unauthorised provisioning events', target: '0 per quarter', requirementKey: 'access_authorisation', method: 'Count of access grants with no recorded approval before provisioning' }
       ]
     },
     roles: ['ciso', 'grc_manager', 'iam_specialist', 'it_manager', 'system_owner', 'business_owner', 'internal_auditor', 'risk_manager'],
@@ -608,10 +608,10 @@ export const ACCESS_DOMAINS = {
         'Privileged access review results and sign-off (retained 3 years)'
       ],
       kpis: [
-        { name: 'Just-in-time activation rate', target: '90% of privileged activations are time-bounded' },
-        { name: 'Vault coverage', target: '100% of privileged credentials vaulted' },
-        { name: 'Session recording coverage', target: '100% of critical-system privileged sessions recorded' },
-        { name: 'Break-glass review timeliness', target: '100% reviewed within {{emergencyAccessReviewSla}}' }
+        { name: 'Just-in-time activation rate', target: '90% of privileged activations are time-bounded', requirementKey: 'jit_elevation', method: 'Time-bounded privileged activations ÷ all privileged activations' },
+        { name: 'Vault coverage', target: '100% of privileged credentials vaulted', requirementKey: 'credential_vaulting', method: 'Privileged credentials held in the vault ÷ all privileged credentials in the inventory' },
+        { name: 'Session recording coverage', target: '100% of critical-system privileged sessions recorded', requirementKey: 'session_brokering', method: 'Recorded privileged sessions on critical systems ÷ all privileged sessions on critical systems' },
+        { name: 'Break-glass review timeliness', target: '100% reviewed within {{emergencyAccessReviewSla}}', requirementKey: 'break_glass', method: 'Break-glass uses reviewed within the review service level ÷ all break-glass uses' }
       ]
     },
     roles: ['ciso', 'grc_manager', 'iam_specialist', 'it_manager', 'soc_analyst', 'system_owner', 'internal_auditor'],

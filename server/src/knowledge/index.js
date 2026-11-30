@@ -776,8 +776,10 @@ export function localisedModel(domainKey, language = 'en') {
         escalation: arabicProcedure.escalation || model.procedure.escalation,
         records: arabicProcedure.records || model.procedure.records,
         kpis: model.kpisDerived
-          ? uniqueKpis(requirements.filter((r) => r.kpi).map((r) => ({ name: r.controlName, target: r.kpi })))
-          : arabicProcedure.kpis || model.procedure.kpis,
+          ? uniqueKpis(requirements.filter((r) => r.kpi).map((r) => ({ name: r.controlName, target: r.kpi, requirementKey: r.key })))
+          // An authored KPI keeps its link to the control it measures; the
+          // Arabic block supplies the wording.
+          : (arabicProcedure.kpis || model.procedure.kpis).map((k, i) => ({ ...model.procedure.kpis[i], ...k })),
         steps: model.procedure.steps.map((step, i) => {
           const arabicStep = arabicProcedure.steps[i];
           if (!arabicStep) return step;
