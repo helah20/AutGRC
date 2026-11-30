@@ -1,6 +1,7 @@
 /** Dashboard KPIs, charts and activity feeds. */
 
 import express from 'express';
+import { demoWindow } from '../services/demo-data.js';
 import { q } from '../db/index.js';
 import { authenticate } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errors.js';
@@ -77,6 +78,9 @@ router.get('/', asyncHandler(async (req, res) => {
   );
 
   res.json({
+    // True while the demonstration organisation's data is still loaded, so the
+    // figures below can be read for what they are (services/demo-data.js).
+    demoData: Boolean(demoWindow()),
     kpis: {
       totalDocuments: totalDocs,
       policies: count("SELECT COUNT(*) AS n FROM documents WHERE translation_of IS NULL AND doc_type = 'policy'"),

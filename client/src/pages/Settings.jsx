@@ -6,6 +6,7 @@ import { LayoutSettings } from '../components/ExportLayout.jsx';
 import { RiskMethodologySettings } from '../components/RiskMethodology.jsx';
 import BrandSettings from '../components/BrandSettings.jsx';
 import TitlesSettings from '../components/TitlesEditor.jsx';
+import DemoDataCard from '../components/DemoData.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import {
   Card, Loading, ErrorNote, Empty, Badge, Tabs, Field, Select, Modal,
@@ -39,7 +40,8 @@ export default function Settings() {
   const t = useT();
   const labels = useLabels();
   const { can, user, org } = useAuth();
-  const [tab, setTab] = useState('organisation');
+  // A link can open a tab directly (/settings?tab=system).
+  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'organisation');
 
   const tabs = [
     { key: 'organisation', label: t('settingsUi.tabs.organisation'), icon: <IconBuilding width={14} height={14} /> },
@@ -803,8 +805,10 @@ function SystemStatus() {
   if (loading) return <Loading />;
   if (error) return <ErrorNote error={error} onRetry={reload} />;
 
+  const { can } = useAuth();
   return (
     <div className="stack">
+      {can('settings:write') && <DemoDataCard />}
       <Card title={t('settingsUi.system.aiProvider')}>
         <div className="row-tight" style={{ marginBottom: 8 }}>
           <IconSparkles width={16} height={16} style={{ color: 'var(--accent)' }} />
