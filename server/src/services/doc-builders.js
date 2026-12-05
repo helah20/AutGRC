@@ -92,6 +92,7 @@ const docTitle = (model, type) => (activeT.isRtl
 
 /** A framework's name and publisher in the language of the document being built. */
 const fwName = (f) => (activeT.isRtl && AR_FRAMEWORKS[f.code]?.name) || f.name;
+const fwVersion = (f) => (activeT.isRtl && AR_FRAMEWORKS[f.code]?.version) || f.version;
 const fwPublisher = (f) => (activeT.isRtl && AR_FRAMEWORKS[f.code]?.publisher) || f.publisher;
 
 /** Translate a phrase inside a builder. Falls back to the English unchanged. */
@@ -236,7 +237,7 @@ function sourceType(f) {
  */
 function referenceGroups(cited, model) {
   const comma = activeT.isRtl ? '، ' : ', ';
-  const line = (f) => `${fwName(f)} — ${fwPublisher(f)}${f.version ? `${comma}${f.version}` : ''}`;
+  const line = (f) => `${fwName(f)} — ${fwPublisher(f)}${fwVersion(f) ? `${comma}${fwVersion(f)}` : ''}`;
   const regulatory = cited.filter((f) => f.provenance === 'regulatory_requirement' || f.kind === 'regulation');
   const international = cited.filter((f) => !regulatory.includes(f));
   const guides = (model.guides || []).filter((g) => !g.implements || cited.some((f) => f.code === g.implements));
@@ -244,7 +245,7 @@ function referenceGroups(cited, model) {
     regulatory.length ? h.p(TP('references.regulatory', 'Regulatory requirements:')) : '',
     regulatory.length ? h.ul(regulatory.map(line)) : '',
     guides.length ? h.p(TP('references.guides', 'Implementation guides (explain how to apply the requirements; not requirements themselves):')) : '',
-    guides.length ? h.ul(guides.map((g) => `${g.name} — ${(activeT.isRtl && g.publisherAr) || g.publisher}`)) : '',
+    guides.length ? h.ul(guides.map((g) => `${(activeT.isRtl && g.nameAr) || g.name} — ${(activeT.isRtl && g.publisherAr) || g.publisher}`)) : '',
     international.length ? h.p(TP('references.international', 'International standards and frameworks:')) : '',
     international.length ? h.ul(international.map(line)) : ''
   ];
@@ -279,8 +280,14 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
         + `<span class="clause-source">[${escapeHtml(refLabel(applicableRefs(c.req, frameworkCodes)))}]</span></li>`;
       const subs = c.regulatory.filter((x) => !x.missing && !x.arabicOnly && !otherCloudRole(x, org)).map((x, j) => {
         const scope = applicabilityNote(x.applicability, org);
+        // The Arabic edition never mixes English prose into the clause: where
+        // the publisher's Arabic text is not held, it cites the control and
+        // points to the official wording rather than translating it.
+        const text = x.englishOnly
+          ? TP('policy.englishOnlyPointer', 'The official text of this control is published in English; it is quoted in the English edition of this Policy and in the publisher\'s source.')
+          : x.text;
         return `<li class="subclause"><span class="clause-ref">${escapeHtml(`${c.ref}.${j + 1}`)}</span> `
-          + `${escapeHtml(x.text)}${scope ? ` <em class="clause-scope">(${escapeHtml(scope)})</em>` : ''} <span class="clause-source">[${escapeHtml(`${x.framework} ${x.ref}`)}]</span></li>`;
+          + `${escapeHtml(text)}${scope ? ` <em class="clause-scope">(${escapeHtml(scope)})</em>` : ''} <span class="clause-source">[${escapeHtml(`${x.framework} ${x.ref}`)}]</span></li>`;
       });
       return own + subs.join('');
     })
@@ -290,7 +297,7 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
     englishOnly.length
       ? h.callout('note', TP('policy.englishOnlyTitle', 'Regulatory text held in English only'),
         TP('policy.englishOnlyBody',
-          `${englishOnly.length} regulatory control(s) are quoted in English because the publisher's Arabic text has not been imported: ${englishOnly.map((x) => `${x.framework} ${x.ref}`).join(', ')}.`,
+          `${englishOnly.length} regulatory control(s) are cited by reference only because the publisher's Arabic text has not been imported; their official wording is in the English edition and the publisher's source: ${englishOnly.map((x) => `${x.framework} ${x.ref}`).join(', ')}.`,
           { count: englishOnly.length, list: englishOnly.map((x) => `${x.framework} ${x.ref}`).join('، ') }))
       : '',
     otherRole.length
@@ -1098,7 +1105,7 @@ export function buildFrameworkDoc({ model, params, frameworks, frameworkCodes })
           h.table([T('Source'), TP('framework.colPublisher', 'Publisher'), T('Type'), TP('framework.colVersion', 'Version')],
             frameworks.map((f) => [fwName(f), fwPublisher(f),
               f.kind === 'regulation' ? TP('framework.kindRegulatory', 'Regulatory') : TP('framework.kindFramework', 'Framework'),
-              f.version || '—'])),
+              fwVersion(f) || '—'])),
           h.callout('note', TP('framework.provenanceTitle', 'Provenance'),
             TP('framework.provenance', 'Requirements drawn from these sources are authoritative. Controls, policies, standards and procedures produced by the organisation are organisational content and are labelled as such throughout this platform.'))
         ), P.FRAMEWORK, []),

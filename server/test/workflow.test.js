@@ -202,11 +202,23 @@ test('AutGRC end-to-end governance workflow', {
   assert.ok(preview.body.documents.length === 6);
   assert.ok(preview.body.assumptions.length > 0, 'assumptions must be recorded explicitly');
 
+  // The demonstration already holds this domain's documents: the preview
+  // names them, and generating again is refused until the user confirms.
+  assert.ok(preview.body.existing.some((d) => d.docType === 'policy'), 'the existing policy is named in the preview');
+  const duplicate = await api('POST', '/api/generator/generate', {
+    body: { domainKey: 'cryptography', docTypes: ['policy'] }
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.body.detail.code, 'duplicate');
+  const first = duplicate.body.detail.existing.find((d) => d.docType === 'policy');
+  assert.ok(first.id && first.reference, 'the first policy is returned to open instead');
+
   const gen = await api('POST', '/api/generator/generate', {
     body: {
       domainKey: 'cryptography',
       docTypes: ['policy', 'standard', 'procedure', 'roles', 'raci', 'control_matrix'],
-      classification: 'confidential'
+      classification: 'confidential',
+      allowDuplicate: true
     }
   });
   assert.equal(gen.status, 201, JSON.stringify(gen.body).slice(0, 400));

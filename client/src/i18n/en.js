@@ -1954,6 +1954,11 @@ export default {
       other: '{count} activities'
     },
     existingCount: '{count} existing',
+    duplicateTitle: 'These documents already exist for this domain',
+    duplicateBody: 'Generating again would create a second document with a new reference beside the first, and nothing would say which one is in force. Open the existing document and edit it, or open it for revision, instead.',
+    duplicateCount: '{count} copies already',
+    openExisting: 'Open the existing document',
+    allowDuplicate: 'I understand; generate another copy anyway',
     existingWarnTitle: 'This domain already has documents',
     existingWarnBody: '{count} document(s) already exist for this domain. Generating creates a new set beside them with new references; it does not replace them. To change an existing document, open it and edit it, or open it for revision.',
     noMatchingDomain: 'No matching domain',

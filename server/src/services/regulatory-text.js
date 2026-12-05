@@ -91,7 +91,9 @@ export function regulatoryClauses(requirement, regulatory, used, language = 'en'
         }
         // A control published only in Arabic (CSCC-2:2026, NCNICC-1:2025, the
         // PDPL) is already the publisher's Arabic text.
-        const inArabic = /[\u0600-\u06FF]/.test(row.statement || '');
+        // Arabic words, not a stray Arabic-Indic digit in an English text
+        // (SAMA-ITGF 3.8 carries one).
+        const inArabic = /[\u0621-\u064A]{2,}/.test(row.statement || '');
         const arabic = language === 'ar' ? (row.statement_ar || (inArabic ? row.statement : null)) : null;
         // An English Policy does not quote Arabic mid-document; it names the
         // control and points to the Arabic edition, where it is quoted.
