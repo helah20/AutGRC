@@ -773,7 +773,7 @@ export const TECH_DOMAINS = {
     // version are the organisation's own copy of the guide; NCA's public
     // guidelines list does not carry it, so they are not verified there.
     principal: ['NCA-OSMACC'],
-    guides: [{ name: 'Guide to Organizations\u2019 Social Media Accounts Cybersecurity Controls (GOSMACC-1:2023)', publisher: 'National Cybersecurity Authority (Saudi Arabia)', publisherAr: 'الهيئة الوطنية للأمن السيبراني (المملكة العربية السعودية)', implements: 'NCA-OSMACC' }],
+    guides: [{ name: 'Guide to Organizations\u2019 Social Media Accounts Cybersecurity Controls (GOSMACC-1:2023)', publisher: 'National Cybersecurity Authority (Saudi Arabia)', nameAr: 'الدليل الإرشادي لتطبيق ضوابط الأمن السيبراني لحسابات التواصل الاجتماعي للجهات (GOSMACC-1:2023)', publisherAr: 'الهيئة الوطنية للأمن السيبراني (المملكة العربية السعودية)', implements: 'NCA-OSMACC' }],
     parameters: { smRiskAssessmentFrequency: 'at least annually, and before an account is opened', smInventoryReview: 'at least annually', smAccessReviewFrequency: 'at least annually', smPatchFrequency: 'at least monthly', smConfigReviewFrequency: 'at least annually', smPasswordRotation: 'at least every 90 days, and immediately when a person with access leaves the role', smLeaverRevocation: 'within one working day of the person leaving the role or the organisation', smImpersonationResponse: 'within one working day of detection' },
     requirements: [
       { key: 'sm_requirements_risk', title: 'Social media account requirements and risk',

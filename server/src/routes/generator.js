@@ -11,6 +11,7 @@ import { generatePackage, previewPackage, DOC_TYPE_LABEL } from '../services/gen
 import { DOMAIN_META, DOMAIN_MODELS, FRAMEWORKS, buildParameterSet, ROLE_LIBRARY, arParameterLabel, localisedModel } from '../knowledge/index.js';
 import { requestLanguage } from '../services/localise.js';
 import { providerInfo } from '../services/ai.js';
+import { existingDocuments } from '../services/duplicates.js';
 import { applicableFrameworkCodes, getOrgProfile, enrichDocuments, assertActiveUser } from './_shared.js';
 
 const router = express.Router();
@@ -96,6 +97,9 @@ const generateSchema = z.object({
   // Produce the package in both languages at once, linked as one document
   // each, so the Arabic and English texts are edited and approved together.
   bilingual: z.boolean().default(true),
+  // Generate even though documents of these types already exist for the
+  // domain. Without it the request is refused and the existing ones returned.
+  allowDuplicate: z.boolean().default(false),
   // The organisation's titles, confirmed in the wizard. Recorded for the
   // organisation (not this package), so every document uses the same ones.
   titles: z.record(z.string(), z.object({ en: z.string().max(120).optional(), ar: z.string().max(120).optional() })).optional()
@@ -112,12 +116,20 @@ router.post('/preview', requirePermission('generate:run'), validate(generateSche
     parameterOverrides: req.body.parameterOverrides,
     language: req.body.language
   });
-  res.json({ ...preview, ai: providerInfo() });
+  res.json({ ...preview, existing: existingDocuments(req.body.domainKey, req.body.docTypes, req.body.language), ai: providerInfo() });
 }));
 
 router.post('/generate', requirePermission('generate:run'), validate(generateSchema), asyncHandler(async (req, res) => {
   assertActiveUser(req.body.ownerId, 'The owner');
   assertActiveUser(req.body.approverId, 'The approver');
+  // A second Policy for the same domain is a duplicate, not a new version:
+  // send the user to the first one unless they confirm.
+  if (!req.body.translationOf && !req.body.allowDuplicate) {
+    const existing = existingDocuments(req.body.domainKey, req.body.docTypes, req.body.language);
+    if (existing.length) {
+      throw new HttpError(409, `Documents of this type already exist for this domain: ${existing.map((d) => d.reference).join(', ')}. Open the existing document, or confirm to generate another.`, { code: 'duplicate', existing });
+    }
+  }
   if (req.body.titles && can(req.user.role, 'settings:write') && q.get('SELECT id FROM org_profile WHERE id = 1')) {
     // Only what changed: the wizard sends the domain's titles, not every one.
     const merged = { ...storedTitles(), ...req.body.titles };

@@ -56,6 +56,8 @@ export default function Generator() {
   const [overrides, setOverrides] = useState({});
   const [domainDetail, setDomainDetail] = useState(null);
   const [preview, setPreview] = useState(null);
+  // Generating a domain's documents again needs an explicit confirmation.
+  const [allowDuplicate, setAllowDuplicate] = useState(false);
   const [previewTab, setPreviewTab] = useState('policy');
   const [busy, setBusy] = useState(false);
   const [domainFilter, setDomainFilter] = useState('');
@@ -134,6 +136,7 @@ export default function Generator() {
         ...(titlesTouched ? { titles: titleValues } : {})
       });
       setPreview(res);
+      setAllowDuplicate(false);
       setPreviewTab(res.documents[0]?.docType || 'policy');
       setStep(3);
     } catch (err) {
@@ -149,7 +152,7 @@ export default function Generator() {
       const res = await api.post('/generator/generate', {
         domainKey, docTypes, parameterOverrides: changedOverrides(),
         classification, ownerId: ownerId || null, approverId: approverId || null,
-        language: docLanguage, bilingual,
+        language: docLanguage, bilingual, allowDuplicate,
         ...(titlesTouched && can('settings:write') ? { titles: titleValues } : {})
       });
       toast.success(
@@ -162,6 +165,12 @@ export default function Generator() {
       const policy = res.documents.find((d) => d.doc_type === 'policy') || res.documents[0];
       navigate(policy ? `/documents/${policy.id}` : '/documents');
     } catch (err) {
+      // Documents generated meanwhile: show them rather than a bare error.
+      if (err.status === 409 && err.payload?.detail?.code === 'duplicate') {
+        setPreview((p) => (p ? { ...p, existing: err.payload.detail.existing } : p));
+        toast.error(t('generatorUi.duplicateTitle'), t('generatorUi.duplicateBody'));
+        return;
+      }
       toast.error(t('generatorUi.generationFailed'), err.message);
     } finally {
       setBusy(false);
@@ -356,10 +365,28 @@ export default function Generator() {
           {/* Generating again for a domain that already has documents adds a
               second set beside the first; the reader should know before,
               not discover it in the register. */}
-          {(options.domains.find((d) => d.key === domainKey)?.existingDocuments || 0) > 0 && (
-            <div className="callout" data-callout="warning">
-              <strong>{t('generatorUi.existingWarnTitle')}</strong>
-              <p>{t('generatorUi.existingWarnBody', { count: options.domains.find((d) => d.key === domainKey).existingDocuments })}</p>
+          {preview.existing?.length > 0 && (
+            <div className="callout" data-callout="warning" role="alert">
+              <strong>{t('generatorUi.duplicateTitle')}</strong>
+              <p>{t('generatorUi.duplicateBody')}</p>
+              <ul style={{ margin: '6px 0' }}>
+                {preview.existing.map((d) => (
+                  <li key={d.docType}>
+                    <Link to={`/documents/${d.id}`} className="strong">{d.reference}</Link>
+                    {' — '}{d.title}{' · '}{labels.status(d.status)}
+                    {d.count > 1 ? ` · ${t('generatorUi.duplicateCount', { count: d.count })}` : ''}
+                  </li>
+                ))}
+              </ul>
+              <div className="row-tight" style={{ flexWrap: 'wrap', gap: 10, marginTop: 8 }}>
+                <Link className="btn btn-primary" to={`/documents/${preview.existing[0].id}`}>
+                  {t('generatorUi.openExisting')}
+                </Link>
+                <label className={`checkbox-chip ${allowDuplicate ? 'on' : ''}`}>
+                  <input type="checkbox" checked={allowDuplicate} onChange={(e) => setAllowDuplicate(e.target.checked)} />
+                  {t('generatorUi.allowDuplicate')}
+                </label>
+              </div>
             </div>
           )}
 
@@ -442,7 +469,7 @@ export default function Generator() {
               <button className="btn" onClick={() => { setPreview(null); setStep(3); }} disabled={busy}>
                 <IconEye />{t('generatorUi.changeInputs')}
               </button>
-              <button className="btn btn-primary btn-lg" onClick={generate} disabled={busy}>
+              <button className="btn btn-primary btn-lg" onClick={generate} disabled={busy || (preview?.existing?.length > 0 && !allowDuplicate)}>
                 {busy ? <><span className="spinner" style={{ width: 14, height: 14 }} />{t('generatorUi.generating')}</> : <><IconSparkles />{t('generatorUi.generatePackage')}</>}
               </button>
             </>
