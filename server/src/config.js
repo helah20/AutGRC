@@ -45,6 +45,9 @@ export const config = {
   evidenceDir,
   dbFile: process.env.AUTGRC_DB_FILE || path.join(dataDir, 'autgrc.db'),
   clientDist: path.join(ROOT, 'client', 'dist'),
+  // Encrypts secrets held in the database (TOTP seeds) with AES-256-GCM, so a
+  // copy of the database file alone does not yield them (services/secret-box.js).
+  mfaKey: resolveSecret('MFA_ENCRYPTION_KEY', '.mfa-key'),
   jwt: {
     secret: resolveSecret('JWT_SECRET', '.jwt-secret'),
     accessTtl: process.env.JWT_ACCESS_TTL || '2h',

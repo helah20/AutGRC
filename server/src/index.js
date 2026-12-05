@@ -7,6 +7,12 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import http from 'node:http';
+import https from 'node:https';
+import { encryptStoredSecrets } from './services/secret-box.js';
+import { chainExistingEntries } from './services/audit-chain.js';
+import { enforceDefaultPasswordChange, transportWarnings } from './services/hardening.js';
+import { startBackupSchedule, stopBackupSchedule } from './services/backup.js';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -185,8 +191,24 @@ if (problems.length) {
   problems.slice(0, 10).forEach((p) => console.warn(`  - ${p}`));
 }
 
-const server = app.listen(config.port, () => {
-  console.log(`[AutGRC] API listening on http://localhost:${config.port} (${config.env})`);
+// Secrets stored before encryption existed are encrypted, audit entries
+// written before the hash chain existed are chained, and in production
+// accounts on the documented default password must change it.
+const sealed = encryptStoredSecrets();
+if (sealed) console.log(`[AutGRC] Encrypted ${sealed} stored second-factor secret(s).`);
+const chained = chainExistingEntries();
+if (chained) console.log(`[AutGRC] Added ${chained} existing audit entr${chained === 1 ? 'y' : 'ies'} to the audit hash chain.`);
+const flagged = enforceDefaultPasswordChange();
+if (flagged.length) console.warn(`[AutGRC] ${flagged.length} account(s) still on the default password must change it at next sign-in: ${flagged.join(', ')}`);
+
+// HTTPS natively when a certificate is supplied; otherwise HTTP, for local use
+// or behind a TLS-terminating proxy (TRUST_PROXY).
+const tls = process.env.TLS_CERT_FILE && process.env.TLS_KEY_FILE
+  ? { cert: fs.readFileSync(process.env.TLS_CERT_FILE), key: fs.readFileSync(process.env.TLS_KEY_FILE) }
+  : null;
+for (const warning of transportWarnings({ tls })) console.warn(`[AutGRC] ${warning}`);
+const server = (tls ? https.createServer(tls, app) : http.createServer(app)).listen(config.port, () => {
+  console.log(`[AutGRC] API listening on ${tls ? 'https' : 'http'}://localhost:${config.port} (${config.env})`);
   console.log(`[AutGRC] Database: ${config.dbFile}`);
   console.log(`[AutGRC] AI provider: ${config.ai.provider}`);
 });
@@ -197,10 +219,12 @@ const server = app.listen(config.port, () => {
 // anything is scored.
 loadMethodology();
 startSweepSchedule();
+startBackupSchedule();
 
 function shutdown(signal) {
   console.log(`[AutGRC] ${signal} received, shutting down.`);
   stopSweepSchedule();
+  stopBackupSchedule();
   server.close(() => {
     try { db.close(); } catch { /* already closed */ }
     process.exit(0);

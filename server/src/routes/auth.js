@@ -1,5 +1,6 @@
 import express from 'express';
 import rateLimit from 'express-rate-limit';
+import { seal, openOrNull as openSecret } from '../services/secret-box.js';
 import jwt from 'jsonwebtoken';
 import QRCode from 'qrcode';
 import { z } from 'zod';
@@ -38,13 +39,15 @@ const loginLimiter = rateLimit({
 });
 
 const REFRESH_COOKIE = 'autgrc_refresh';
-const cookieOptions = {
+// Secure whenever the request arrived over HTTPS, and always in production, so
+// the refresh token never travels over plain HTTP once TLS is in place.
+const cookieOptions = (req) => ({
   httpOnly: true,
   sameSite: 'strict',
-  secure: process.env.NODE_ENV === 'production',
+  secure: process.env.NODE_ENV === 'production' || Boolean(req?.secure),
   path: '/api/auth',
   maxAge: 7 * 24 * 3600 * 1000
-};
+});
 
 /**
  * Carries one fact — this password was correct — for long enough to type a
@@ -137,7 +140,7 @@ router.post('/login',
     req.user = { id: fresh.id, email: fresh.email, role: fresh.role };
     audit(req, { action: 'login', entityType: 'user', entityId: fresh.id, summary: 'Signed in' });
 
-    res.cookie(REFRESH_COOKIE, refreshToken, cookieOptions);
+    res.cookie(REFRESH_COOKIE, refreshToken, cookieOptions(req));
     return res.json({ ...sessionPayload(fresh), org: getOrgProfile() });
   })
 );
@@ -147,17 +150,17 @@ router.post('/refresh', asyncHandler(async (req, res) => {
   if (!token) throw new HttpError(401, 'No session to refresh');
   const rotated = rotateSession(token, req);
   if (!rotated) {
-    res.clearCookie(REFRESH_COOKIE, { ...cookieOptions, maxAge: undefined });
+    res.clearCookie(REFRESH_COOKIE, { ...cookieOptions(req), maxAge: undefined });
     throw new HttpError(401, 'Session expired. Please sign in again.');
   }
-  res.cookie(REFRESH_COOKIE, rotated.refreshToken, cookieOptions);
+  res.cookie(REFRESH_COOKIE, rotated.refreshToken, cookieOptions(req));
   res.json({ ...sessionPayload(rotated.user), org: getOrgProfile() });
 }));
 
 router.post('/logout', asyncHandler(async (req, res) => {
   const token = req.cookies?.[REFRESH_COOKIE];
   revokeSession(token);
-  res.clearCookie(REFRESH_COOKIE, { ...cookieOptions, maxAge: undefined });
+  res.clearCookie(REFRESH_COOKIE, { ...cookieOptions(req), maxAge: undefined });
   res.json({ ok: true });
 }));
 
@@ -189,7 +192,7 @@ router.post('/change-password',
     );
     revokeAllSessions(user.id);
     audit(req, { action: 'password:change', entityType: 'user', entityId: user.id, summary: 'Password changed; all sessions revoked' });
-    res.clearCookie(REFRESH_COOKIE, { ...cookieOptions, maxAge: undefined });
+    res.clearCookie(REFRESH_COOKIE, { ...cookieOptions(req), maxAge: undefined });
     res.json({ ok: true, message: 'Password changed. Please sign in again.' });
   })
 );
@@ -226,7 +229,12 @@ router.post('/mfa/verify',
     const submitted = req.body.code.trim();
     let usedRecoveryCode = false;
 
-    if (verifyCode(user.mfa_secret, submitted) === null) {
+    const seed = openSecret(user.mfa_secret);
+    if (!seed) {
+      audit(req, { action: 'auth:mfa', entityType: 'user', entityId: user.id, summary: 'Second factor could not be checked: the stored secret cannot be decrypted', outcome: 'failure' });
+      throw new HttpError(409, 'Your second factor cannot be checked. Ask an administrator to reset it.');
+    }
+    if (verifyCode(seed, submitted) === null) {
       const remaining = consumeRecoveryCode(fromJson(user.mfa_recovery_codes, []), submitted);
       if (remaining === null) {
         const { failed, lockedUntil } = registerFailedLogin(user);
@@ -251,7 +259,7 @@ router.post('/mfa/verify',
       detail: usedRecoveryCode ? { recoveryCodesRemaining: fromJson(fresh.mfa_recovery_codes, []).length } : undefined
     });
 
-    res.cookie(REFRESH_COOKIE, refreshToken, cookieOptions);
+    res.cookie(REFRESH_COOKIE, refreshToken, cookieOptions(req));
     res.json({
       ...sessionPayload(fresh),
       org: getOrgProfile(),
@@ -270,7 +278,7 @@ router.post('/mfa/setup', authenticate, asyncHandler(async (req, res) => {
   if (user.mfa_enabled) throw new HttpError(409, 'Multi-factor authentication is already enabled on this account.');
 
   const secret = generateSecret();
-  q.run('UPDATE users SET mfa_secret = ?, updated_at = ? WHERE id = ?', secret, nowIso(), user.id);
+  q.run('UPDATE users SET mfa_secret = ?, updated_at = ? WHERE id = ?', seal(secret), nowIso(), user.id);
 
   const uri = otpauthUri({ secret, account: user.email });
   audit(req, { action: 'mfa:setup', entityType: 'user', entityId: user.id, summary: 'Started multi-factor enrolment' });
@@ -295,7 +303,7 @@ router.post('/mfa/enable',
     const user = q.get('SELECT * FROM users WHERE id = ?', req.user.id);
     if (user.mfa_enabled) throw new HttpError(409, 'Multi-factor authentication is already enabled.');
     if (!user.mfa_secret) throw new HttpError(409, 'Start enrolment first.');
-    if (verifyCode(user.mfa_secret, req.body.code.trim()) === null) {
+    if (verifyCode(openSecret(user.mfa_secret), req.body.code.trim()) === null) {
       audit(req, { action: 'mfa:enable', entityType: 'user', entityId: user.id, summary: 'Enrolment code rejected', outcome: 'failure' });
       throw new HttpError(400, 'That code is not valid. Check the clock on your device and try the current code.');
     }
@@ -385,7 +393,7 @@ router.get('/sessions', authenticate, asyncHandler(async (req, res) => {
 router.delete('/sessions', authenticate, asyncHandler(async (req, res) => {
   revokeAllSessions(req.user.id);
   audit(req, { action: 'session:revoke_all', entityType: 'user', entityId: req.user.id, summary: 'All sessions revoked by user' });
-  res.clearCookie(REFRESH_COOKIE, { ...cookieOptions, maxAge: undefined });
+  res.clearCookie(REFRESH_COOKIE, { ...cookieOptions(req), maxAge: undefined });
   res.json({ ok: true });
 }));
 

@@ -235,6 +235,12 @@ const DEMO_USERS = [
 ];
 
 export function seedUsers(password = config.seedPassword) {
+  // In production the accounts are real entry points: the documented default
+  // password is refused, and each account must set its own at first sign-in.
+  const production = config.env === 'production';
+  if (production && !process.env.SEED_PASSWORD) {
+    throw new Error('SEED_PASSWORD must be set to seed accounts in production; the documented default is refused.');
+  }
   const at = nowIso();
   const hash = hashPassword(password);
   const users = {};
@@ -244,9 +250,9 @@ export function seedUsers(password = config.seedPassword) {
       if (existing) { users[u.role] = existing; continue; }
       const userId = id('usr');
       q.run(
-        `INSERT INTO users (id, email, name, password_hash, role, job_title, status, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?)`,
-        userId, u.email, u.name, hash, u.role, u.job_title, 'active', at, at
+        `INSERT INTO users (id, email, name, password_hash, role, job_title, status, must_change_password, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?)`,
+        userId, u.email, u.name, hash, u.role, u.job_title, 'active', production ? 1 : 0, at, at
       );
       users[u.role] = q.get('SELECT * FROM users WHERE id = ?', userId);
     }

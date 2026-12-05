@@ -101,7 +101,11 @@ const ADDED_COLUMNS = [
   ['document_sections', 'sync_status', 'TEXT'],
   // The organisation's own job titles and body names, in both languages
   // (knowledge/titles.js), used in every generated document.
-  ['org_profile', 'titles', 'TEXT']
+  ['org_profile', 'titles', 'TEXT'],
+  // A hash chain over the audit log, so an entry altered or removed after the
+  // fact is detected (services/audit-chain.js).
+  ['audit_log', 'prev_hash', 'TEXT'],
+  ['audit_log', 'hash', 'TEXT']
 ];
 
 function applyColumnMigrations() {

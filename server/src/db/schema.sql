@@ -57,7 +57,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
   summary       TEXT,
   detail        TEXT,
   ip            TEXT,
-  outcome       TEXT NOT NULL DEFAULT 'success'
+  outcome       TEXT NOT NULL DEFAULT 'success',
+  prev_hash     TEXT,                     -- hash of the previous entry (services/audit-chain.js)
+  hash          TEXT                      -- SHA-256 over prev_hash and this entry
 );
 CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log(at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_log(entity_type, entity_id);

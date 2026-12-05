@@ -7,6 +7,7 @@ import { RiskMethodologySettings } from '../components/RiskMethodology.jsx';
 import BrandSettings from '../components/BrandSettings.jsx';
 import TitlesSettings from '../components/TitlesEditor.jsx';
 import DemoDataCard from '../components/DemoData.jsx';
+import SecurityStatus from '../components/SecurityStatus.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import {
   Card, Loading, ErrorNote, Empty, Badge, Tabs, Field, Select, Modal,
@@ -809,6 +810,7 @@ function SystemStatus() {
   return (
     <div className="stack">
       {can('settings:write') && <DemoDataCard />}
+      <SecurityStatus />
       <Card title={t('settingsUi.system.aiProvider')}>
         <div className="row-tight" style={{ marginBottom: 8 }}>
           <IconSparkles width={16} height={16} style={{ color: 'var(--accent)' }} />
