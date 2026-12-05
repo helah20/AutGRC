@@ -208,6 +208,21 @@ export default {
     blockedTitle: 'Setup is not complete',
     blockedBody: 'An administrator or GRC manager needs to record which frameworks and regulations apply to this organisation before documents can be generated. Ask them to sign in and complete setup.'
   },
+  security: {
+    title: 'Backups and audit log integrity',
+    subtitle: 'Backups of the database, evidence and imported files, and a check that no audit log entry has been altered or removed.',
+    auditChain: 'Audit log',
+    intact: 'Intact',
+    intactBody: 'All {count} entries match the hash chain.',
+    broken: 'Altered',
+    brokenBody: 'The hash chain breaks at entry {id}: an entry was changed or removed after it was written.',
+    backups: 'Backups',
+    backupNow: 'Take a backup now',
+    backupTaken: 'Backup taken',
+    backupFailed: 'The backup failed',
+    noBackups: 'No backup yet. The first runs a minute after the platform starts, then every 24 hours.',
+    backupNote: 'Backups are kept in server/data/backups on this machine. Copy them to another machine or medium, together with the MFA encryption key.'
+  },
   demoData: {
     title: 'Demonstration data',
     subtitle: 'The platform was set up with an imaginary organisation\'s programme so you could see how it works. Its documents, risks, findings, evidence and assessments are invented, so every figure built on them is too.',

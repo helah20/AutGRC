@@ -30,6 +30,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Fails the build on any known high or critical vulnerability in the
+      # packages that ship. Moderate findings are reviewed, not gated: the one
+      # open today (glob, through exceljs) is in a code path the platform does
+      # not call; see Technical-Design-Document-AR.md.
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Check the knowledge base for integrity problems
         run: npm --workspace server run verify:knowledge
 

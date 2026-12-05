@@ -76,8 +76,13 @@ export function sanitiseHtml(input) {
   let lastIndex = 0;
   let match;
 
+  // Text between recognised tags is escaped, so a malformed tag the pattern
+  // does not match (an unbalanced quote, for example) cannot reach the page as
+  // markup: a browser would otherwise parse it, attributes and all.
+  const text = (s) => s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
   while ((match = tokenRe.exec(html))) {
-    out += html.slice(lastIndex, match.index);
+    out += text(html.slice(lastIndex, match.index));
     lastIndex = tokenRe.lastIndex;
 
     const [full, rawTag, rawAttrs] = match;
@@ -100,7 +105,7 @@ export function sanitiseHtml(input) {
     else if (VOID_TAGS.has(tag)) { /* void element needs no close */ }
   }
 
-  out += html.slice(lastIndex);
+  out += text(html.slice(lastIndex));
   while (openStack.length) out += `</${openStack.pop()}>`;
   return out.trim();
 }

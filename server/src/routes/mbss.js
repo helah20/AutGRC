@@ -33,7 +33,7 @@ router.post('/generate', requirePermission('generate:run'), validate(z.object({
   language: z.enum(['en', 'ar']).default('en'),
   // 1: level 1 required, level 2 recommended. 2: both required.
   level: z.union([z.literal(1), z.literal(2)]).default(1),
-  benchmarkVersions: z.record(z.string().max(120)).default({}),
+  benchmarkVersions: z.record(z.string(), z.string().max(120)).default({}),
   ownerId: z.string().nullable().optional(),
   approverId: z.string().nullable().optional(),
   classification: z.enum(['public', 'internal', 'confidential', 'secret', 'top_secret']).default('internal')

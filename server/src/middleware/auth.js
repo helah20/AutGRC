@@ -7,6 +7,7 @@
 
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { appendAudit } from '../services/audit-chain.js';
 import jwt from 'jsonwebtoken';
 import config from '../config.js';
 import { q, nowIso } from '../db/index.js';
@@ -301,20 +302,18 @@ export function requirePermission(permission) {
 // --------------------------------------------------------------- audit -----
 
 export function audit(req, { action, entityType, entityId, summary, detail, outcome = 'success' }) {
-  q.run(
-    `INSERT INTO audit_log (at, user_id, user_email, action, entity_type, entity_id, summary, detail, ip, outcome)
-     VALUES (?,?,?,?,?,?,?,?,?,?)`,
-    nowIso(),
-    req.user?.id || null,
-    req.user?.email || null,
+  appendAudit({
+    at: nowIso(),
+    user_id: req.user?.id || null,
+    user_email: req.user?.email || null,
     action,
-    entityType || null,
-    entityId || null,
-    summary || null,
-    detail ? JSON.stringify(detail).slice(0, 4000) : null,
-    req.ip || null,
+    entity_type: entityType || null,
+    entity_id: entityId || null,
+    summary: summary || null,
+    detail: detail ? JSON.stringify(detail).slice(0, 4000) : null,
+    ip: req.ip || null,
     outcome
-  );
+  });
 }
 
 // ------------------------------------------------------- login throttling --

@@ -85,7 +85,7 @@ const generateSchema = z.object({
   // organisation, recorded once under Settings, not a choice remade on every
   // document. Made per package it drifted, and two policies in one library
   // could cite different source sets with nothing recording why.
-  parameterOverrides: z.record(z.string()).default({}),
+  parameterOverrides: z.record(z.string(), z.string()).default({}),
   classification: z.enum(['public', 'internal', 'confidential', 'secret', 'top_secret']).default('internal'),
   ownerId: z.string().nullable().optional(),
   approverId: z.string().nullable().optional(),
@@ -98,7 +98,7 @@ const generateSchema = z.object({
   bilingual: z.boolean().default(true),
   // The organisation's titles, confirmed in the wizard. Recorded for the
   // organisation (not this package), so every document uses the same ones.
-  titles: z.record(z.object({ en: z.string().max(120).optional(), ar: z.string().max(120).optional() })).optional()
+  titles: z.record(z.string(), z.object({ en: z.string().max(120).optional(), ar: z.string().max(120).optional() })).optional()
 });
 
 router.post('/preview', requirePermission('generate:run'), validate(generateSchema), asyncHandler(async (req, res) => {

@@ -14,6 +14,8 @@ import { asyncHandler, validate, notFound, HttpError } from '../middleware/error
 import { getOrgProfile, listParam, paginate } from './_shared.js';
 import { titleCatalogue, saveTitles } from '../services/titles.js';
 import { demoSummary, removeDemoData } from '../services/demo-data.js';
+import { listBackups, runBackup } from '../services/backup.js';
+import { verifyAuditChain } from '../services/audit-chain.js';
 import { providerInfo } from '../services/ai.js';
 import { PALETTES, FONTS, DEFAULT_BRAND, colourProblem, parseLogo, brandFrom } from '../services/brand.js';
 import { validateKnowledgeBase, DOMAIN_META, FRAMEWORKS } from '../knowledge/index.js';
@@ -408,6 +410,22 @@ router.put('/org/frameworks', requirePermission('settings:write'),
     res.json(getOrgProfile());
   }));
 
+// ------------------------------------------------------------- backups -----
+
+/** The backups on disk, and taking one now. Administrators only: a backup holds everything. */
+router.get('/backups', requirePermission('user:manage'), asyncHandler(async (req, res) => res.json({ backups: listBackups() })));
+
+router.post('/backups', requirePermission('user:manage'), asyncHandler(async (req, res) => {
+  const manifest = await runBackup({ reason: 'manual' });
+  audit(req, { action: 'settings:backup', entityType: 'system', summary: `Backup taken: ${manifest.name}`, detail: manifest });
+  res.status(201).json(manifest);
+}));
+
+// --------------------------------------------------------- audit chain -----
+
+/** Whether the audit log is intact: every entry still matches the hash chain. */
+router.get('/audit/verify', requirePermission('audit:read'), asyncHandler(async (req, res) => res.json(verifyAuditChain())));
+
 // --------------------------------------------------- demonstration data -----
 
 /**
@@ -438,7 +456,7 @@ router.get('/titles', asyncHandler(async (req, res) => res.json({ titles: titleC
 
 const titleValue = z.object({ en: z.string().max(120).optional(), ar: z.string().max(120).optional() });
 router.put('/titles', requirePermission('settings:write'),
-  validate(z.object({ titles: z.record(titleValue) })), asyncHandler(async (req, res) => {
+  validate(z.object({ titles: z.record(z.string(), titleValue) })), asyncHandler(async (req, res) => {
     if (!q.get('SELECT id FROM org_profile WHERE id = 1')) throw new HttpError(409, 'Set the organisation profile first.');
     const result = saveTitles(req.body.titles);
     audit(req, {
