@@ -44,3 +44,38 @@ test('a passage left in English is flagged in the section that holds it', () => 
   assert.equal(found.length, 1);
   assert.match(found[0].detail, /Member Organization/);
 });
+
+test('the built-in reviewer reads an Arabic policy in Arabic', async () => {
+  const { aiReview } = await import('../src/services/ai.js');
+  const fresh = generatePackage({
+    domainKey: 'iam', docTypes: ['policy'], frameworkCodes: ['NCA-ECC', 'ISO-27001'], org, userId: user, language: 'ar'
+  }).documents[0];
+  const document = q.get('SELECT * FROM documents WHERE id = ?', fresh.id);
+  const sections = q.all("SELECT * FROM document_sections WHERE document_id = ? AND section_key NOT LIKE '\\_%' ESCAPE '\\'", fresh.id);
+  const full = await aiReview({ document, sections, engineFindings: [], userId: user });
+  assert.deepEqual(full.findings.map((f) => f.title), [], 'every requirement the policy states is found');
+  // Without its statements, the requirements are reported missing, against the adopted sources only.
+  const gutted = await aiReview({ document, sections: sections.filter((s) => s.section_key !== 'statements'), engineFindings: [], userId: user });
+  assert.ok(gutted.findings.length > 0);
+  assert.doesNotMatch(gutted.findings[0].detail, /HIPAA|PCI|NIST-800-53/);
+});
+
+test('an Arabic response never writes Arabic into the shared English model', async () => {
+  const { localise } = await import('../src/services/localise.js');
+  const { DOMAIN_MODELS } = await import('../src/knowledge/index.js');
+  const model = DOMAIN_MODELS.cryptography;
+  const before = JSON.stringify(model.objectives);
+  // What a route answering an Arabic reader with the domain model does.
+  const sent = localise({ domain: model }, 'ar');
+  assert.ok(sent.domain.objectives.some((o) => /[؀-ۿ]/.test(o)), 'the reader gets Arabic objectives');
+  assert.equal(JSON.stringify(model.objectives), before, 'the model itself stays English');
+
+  // So an English policy generated afterwards is English throughout.
+  const after = generatePackage({
+    domainKey: 'cryptography', docTypes: ['policy'], frameworkCodes: ['NCA-ECC'], org, userId: user, language: 'en'
+  });
+  const objectives = q.get(
+    "SELECT body FROM document_sections WHERE document_id = ? AND section_key = 'objectives'", after.documents[0].id
+  ).body;
+  assert.ok(!/[؀-ۿ]{2,}/.test(objectives), objectives);
+});

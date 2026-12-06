@@ -213,12 +213,25 @@ function walkStrings(body, replace) {
   return body;
 }
 
+function copyOf(body) {
+  try {
+    return structuredClone(body);
+  } catch {
+    return JSON.parse(JSON.stringify(body));
+  }
+}
+
 /**
- * Localise a response body in place for an Arabic reader. Returns the body.
+ * Localise a copy of a response body for an Arabic reader. Returns the copy.
  * English readers get the body untouched.
  */
 export function localise(body, language) {
   if (language !== 'ar' || body === null || typeof body !== 'object') return body;
+  // A copy, never the object itself: a route may answer with a shared,
+  // long-lived object (a domain model from the knowledge base, a cached
+  // catalogue), and translating that in place wrote Arabic into the English
+  // model every later English document is generated from.
+  body = copyOf(body);
   const map = phrases();
   const translate = (text, depth = 0) => {
     const trimmed = text.trim();

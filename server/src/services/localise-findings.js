@@ -76,6 +76,14 @@ export const FINDING_PATTERNS = [
   [/^(.+) moved from (\w+) to (\w+)\.$/, (m, t) => `${t(m[1])}: انتقل من ${RISK_STATUS_AR[m[2]] || m[2]} إلى ${RISK_STATUS_AR[m[3]] || m[3]}.`],
   // ---- the analysis of an uploaded document (services/import.js) ----
   [/^Requirement not addressed: (.+)$/, (m, t) => `متطلب غير مُعالَج: ${t(m[1])}`],
+  // ---- the built-in reviewer (services/ai.js) ----
+  [/^The (.+) requirement model includes "(.+)", which does not appear to be addressed in this document\. Leaving it out creates a gap against (.+)\.$/,
+    (m, t) => `يتضمن نموذج متطلبات ${t(m[1])} المتطلب «${t(m[2])}»، ولا يبدو أن هذه الوثيقة تعالجه. وإغفاله يترك فجوة مقابل ${m[3] === 'the domain model' ? 'نموذج المجال' : m[3].split(', ').join('، ')}.`],
+  [/^Add a statement covering: (.+)\.$/, (m, t) => `أضف بنداً يغطي: ${t(m[1])}.`],
+  [/^The built-in reviewer identified (\d+) requirements? from the domain model that this document does not appear to address\.$/,
+    (m) => `حدّد المراجع المدمج ${ar(m[1])} من متطلبات نموذج المجال لا يبدو أن هذه الوثيقة تعالجها.`],
+  [/^The built-in reviewer found no unaddressed requirements from the domain model in this document\.$/,
+    () => 'لم يجد المراجع المدمج في هذه الوثيقة أي متطلب من نموذج المجال دون معالجة.'],
   [/^The uploaded document does not appear to address "(.+)", which the (.+) requirement model treats as mandatory\. This leaves a gap against (.+)\.$/,
     (m, t) => `لا يبدو أن الوثيقة المرفوعة تعالج «${t(m[1])}»، وهو متطلب إلزامي في نموذج متطلبات ${t(m[2])}. ويترك ذلك فجوة مقابل ${m[3].split(', ').join('، ')}.`],
   [/^Add a statement covering "(.+)", or record why it does not apply\.$/,
