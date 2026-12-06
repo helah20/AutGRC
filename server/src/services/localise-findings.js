@@ -133,6 +133,11 @@ export const FINDING_PATTERNS = [
   [/^Review and reissue the document, or move it to Under Revision\.$/,
     () => 'راجِع الوثيقة وأعد إصدارها، أو انقلها إلى حالة «قيد التحديث».'],
 
+  [/^English text in an Arabic document: (.+)$/, (m, t) => `نص إنجليزي في وثيقة عربية: ${t(m[1])}`],
+  [/^The Arabic section contains (\d+) passage\(s\) in English, for example "([\s\S]+)"\.$/,
+    (m) => `يحتوي القسم العربي على ${ar(m[1])} من المقاطع بالإنجليزية، ومنها: «${m[2]}».`],
+  [/^Apply the platform update to this document; where the English is a regulator's official text, import the publisher's Arabic text rather than translating it\.$/,
+    () => 'طبّق تحديث المنصة على هذه الوثيقة؛ وإن كان النص الإنجليزي نصاً رسمياً لجهة تنظيمية فاستورد نصها العربي الرسمي بدل ترجمته.'],
   [/^Unmeasurable wording: "(.+)"$/, (m) => `صياغة غير قابلة للقياس: «${m[1]}»`],
   [/^"(.+)" appears alongside a quantified commitment, so the obligation is measurable\. Consider removing the vague word for clarity\.$/,
     (m) => `ترد «${m[1]}» مع التزام محدد بقيمة، فالالتزام قابل للقياس. ويُستحسن حذف الكلمة المبهمة للوضوح.`],

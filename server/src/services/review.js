@@ -667,6 +667,34 @@ export function checkAmbiguity({ doc, sections }) {
   return out;
 }
 
+/**
+ * English prose inside an Arabic document: an official text quoted in English
+ * under an Arabic clause, or a passage left untranslated. Terms the regulator
+ * itself gives in English in brackets, control references and RACI letters
+ * are part of an Arabic text and are not counted.
+ */
+const ENGLISH_RUN = /[A-Za-z][A-Za-z’',;: -]{40,}/g;
+export function checkLanguageMix({ doc, sections }) {
+  if (doc.language !== 'ar') return [];
+  const out = [];
+  for (const s of sections) {
+    if (s.section_key.startsWith('_')) continue;
+    const text = htmlToText((s.body || '').replace(/<span class="clause-source">[\s\S]*?<\/span>/g, ' '))
+      .replace(/\([^()]*\)/g, ' ');
+    const runs = text.match(ENGLISH_RUN) || [];
+    if (!runs.length) continue;
+    out.push(finding({
+      category: 'consistency', severity: 'medium',
+      title: `English text in an Arabic document: ${s.heading}`,
+      detail: `The Arabic section contains ${runs.length} passage(s) in English, for example "${runs[0].trim().slice(0, 120)}".`,
+      location: `${doc.reference} — ${s.heading}`,
+      recommendation: 'Apply the platform update to this document; where the English is a regulator\'s official text, import the publisher\'s Arabic text rather than translating it.',
+      evidence: fixAt(doc, 'edit_section', { sectionKey: s.section_key, heading: s.heading }, { passage: runs[0].trim().slice(0, 400) })
+    }));
+  }
+  return out;
+}
+
 export function checkAccountability({ doc, sections }) {
   const out = [];
   const model = DOMAIN_MODELS[doc.domain_key];
@@ -1245,6 +1273,7 @@ export function reviewDocument(documentId) {
     ...checkCompliance(loaded),
     ...checkPolicyDesign(loaded),
     ...checkTierDesign(loaded),
+    ...checkLanguageMix(loaded),
     ...checkConsistency(loaded.doc.domain_key)
   ]);
 

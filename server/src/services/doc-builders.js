@@ -715,6 +715,17 @@ function kpiBody(kpis, params) {
   );
 }
 
+function resolveStep(step, params) {
+  const out = { ...step };
+  for (const key of ['name', 'detail', 'actor', 'input', 'output']) {
+    if (typeof out[key] === 'string') out[key] = resolveText(out[key], params);
+  }
+  if (out.decision) {
+    out.decision = Object.fromEntries(Object.entries(out.decision).map(([k, v]) => [k, typeof v === 'string' ? resolveText(v, params) : v]));
+  }
+  return out;
+}
+
 export function buildProcedureDoc({ model, params, frameworkCodes }) {
   const proc = model.procedure;
   const steps = proc.steps.map((s, i) => ({ ...s, no: i + 1 }));
@@ -778,7 +789,9 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
     docType: 'procedure',
     title: docTitle(model, 'Procedure'),
     provenance: P.PROCEDURE,
-    flow: { steps, title: docTitle(model, 'Process Flow'), lanes: lane.lanes, rows: lane.rows },
+    // The flowchart shows the step text as the reader sees it in the table,
+    // with the organisation's values in place of {{placeholders}}.
+    flow: { steps: steps.map((s) => resolveStep(s, params)), title: docTitle(model, 'Process Flow'), lanes: lane.lanes, rows: lane.rows },
     sections: [
       section('purpose', 'Purpose',
         joinBlocks(
