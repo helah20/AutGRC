@@ -907,7 +907,9 @@ export function checkPolicyDesign({ doc, sections }) {
     }
   }
 
-  if (model.scope?.length) {
+  // An organisation-wide scope names the whole estate on purpose.
+  const genMeta = typeof doc.generation_meta === 'string' ? fromJson(doc.generation_meta, {}) : (doc.generation_meta || {});
+  if (model.scope?.length && genMeta?.parameterOverrides?.scopeMode !== 'organization') {
     const org = q.get('SELECT technology_env FROM org_profile WHERE id = 1');
     const estate = fromJson(org?.technology_env, []);
     const scope = body('scope');

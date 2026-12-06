@@ -1,5 +1,6 @@
 /** Export engine: Word, PDF and Excel. */
 
+import { orgNameFor } from '../services/org-name.js';
 import express from 'express';
 import { q, fromJson } from '../db/index.js';
 import { authenticate, requirePermission, audit } from '../middleware/auth.js';
@@ -156,7 +157,8 @@ function documentPayload(documentId, lang = 'en') {
     sections: sectionsForExport(sections),
     flow,
     lang,
-    org: getOrgProfile(),
+    // The name in the export's language (services/org-name.js).
+    org: (() => { const o = getOrgProfile(); return { ...o, org_name: orgNameFor(o, lang) }; })(),
     owner: doc.owner_id ? q.get('SELECT name, job_title FROM users WHERE id = ?', doc.owner_id) : null,
     approver: doc.approver_id ? q.get('SELECT name, job_title FROM users WHERE id = ?', doc.approver_id) : null,
     versions: exportVersions(doc),
@@ -219,7 +221,7 @@ router.get('/mbss/:id.xlsx', asyncHandler(async (req, res) => {
   if (!document) throw notFound('Document');
   const checklist = mbssChecklist(document);
   if (!checklist) throw new HttpError(400, 'This document is not a minimum baseline security standard.');
-  const buffer = await buildMbssWorkbook({ document, checklist, orgName: getOrgProfile().org_name, lang: checklist.language });
+  const buffer = await buildMbssWorkbook({ document, checklist, orgName: orgNameFor(getOrgProfile(), checklist.language), lang: checklist.language });
   audit(req, { action: 'export:xlsx', entityType: 'document', entityId: document.id, summary: `Exported the verification workbook of ${document.reference}` });
   send(res, buffer, `${document.reference} ${checklist.language === 'ar' ? 'قائمة التحقق' : 'checklist'}.xlsx`, MIME.xlsx);
 }));
@@ -243,7 +245,7 @@ router.get('/controls.xlsx', asyncHandler(async (req, res) => {
     : [];
   const buffer = await buildControlWorkbook({ lang,
     controls, evidence, mappings,
-    orgName: getOrgProfile().org_name,
+    orgName: orgNameFor(getOrgProfile(), lang),
     domainLabel: domains.length === 1 ? domainName(domains[0]) : null
   });
   audit(req, { action: 'export:xlsx', entityType: 'control', summary: `Exported ${controls.length} controls to Excel` });
@@ -260,7 +262,7 @@ router.get('/raci/:id.xlsx', asyncHandler(async (req, res) => {
     activities: q.all('SELECT * FROM raci_activities WHERE matrix_id = ? ORDER BY position', matrix.id),
     assignments: q.all('SELECT * FROM raci_assignments WHERE matrix_id = ?', matrix.id),
     issues: validateMatrix(matrix.id),
-    orgName: getOrgProfile().org_name
+    orgName: orgNameFor(getOrgProfile(), lang)
   });
   audit(req, { action: 'export:xlsx', entityType: 'raci', entityId: matrix.id, summary: `Exported RACI matrix "${matrix.name}"` });
   send(res, buffer, `${cellText(matrix.name, lang)}.xlsx`, MIME.xlsx);
@@ -312,7 +314,7 @@ router.get('/mappings.xlsx', asyncHandler(async (req, res) => {
     });
   }
 
-  const buffer = await buildMappingWorkbook({ lang, rows, frameworks, summary, orgName: getOrgProfile().org_name });
+  const buffer = await buildMappingWorkbook({ lang, rows, frameworks, summary, orgName: orgNameFor(getOrgProfile(), lang) });
   audit(req, { action: 'export:xlsx', entityType: 'mapping', summary: `Exported framework mapping (${frameworks.map((f) => f.code).join(', ')})` });
   send(res, buffer, `${sheetText('Framework Compliance Mapping', lang)}.xlsx`, MIME.xlsx);
 }));
@@ -325,7 +327,7 @@ router.get('/gap/:id.xlsx', asyncHandler(async (req, res) => {
     `SELECT g.*, d.reference AS document_ref FROM gap_items g LEFT JOIN documents d ON d.id = g.document_id
       WHERE g.assessment_id = ? ORDER BY g.requirement_ref`, assessment.id
   );
-  const buffer = await buildGapWorkbook({ lang, assessment, items, orgName: getOrgProfile().org_name });
+  const buffer = await buildGapWorkbook({ lang, assessment, items, orgName: orgNameFor(getOrgProfile(), lang) });
   audit(req, { action: 'export:xlsx', entityType: 'assessment', entityId: assessment.id, summary: `Exported gap assessment "${assessment.name}"` });
   send(res, buffer, `${cellText(assessment.name, lang)}.xlsx`, MIME.xlsx);
 }));
@@ -350,7 +352,7 @@ router.get('/audit-report/:id.:format(docx|pdf)', asyncHandler(async (req, res) 
 router.get('/register.xlsx', asyncHandler(async (req, res) => {
   const lang = exportLanguage(req);
   const documents = enrichDocuments(q.all('SELECT * FROM documents ORDER BY reference'));
-  const buffer = await buildRegisterWorkbook({ lang, documents, orgName: getOrgProfile().org_name });
+  const buffer = await buildRegisterWorkbook({ lang, documents, orgName: orgNameFor(getOrgProfile(), lang) });
   audit(req, { action: 'export:xlsx', entityType: 'document', summary: `Exported the document register (${documents.length} documents)` });
   send(res, buffer, `${sheetText('Governance Document Register', lang)}.xlsx`, MIME.xlsx);
 }));
@@ -411,7 +413,7 @@ router.get('/soa.xlsx', asyncHandler(async (req, res) => {
     decisionsRecorded: Object.keys(decisions).length
   };
 
-  const buffer = await buildSoaWorkbook({ lang, framework, rows, summary, orgName: getOrgProfile().org_name });
+  const buffer = await buildSoaWorkbook({ lang, framework, rows, summary, orgName: orgNameFor(getOrgProfile(), lang) });
   audit(req, {
     action: 'export:xlsx', entityType: 'framework', entityId: framework.id,
     summary: `Exported the Statement of Applicability for ${framework.code}`
@@ -438,7 +440,7 @@ router.get('/risk-treatment.xlsx', asyncHandler(async (req, res) => {
     };
   });
 
-  const buffer = await buildRiskTreatmentWorkbook({ lang, risks, orgName: getOrgProfile().org_name });
+  const buffer = await buildRiskTreatmentWorkbook({ lang, risks, orgName: orgNameFor(getOrgProfile(), lang) });
   audit(req, {
     action: 'export:xlsx', entityType: 'risk',
     summary: `Exported the risk treatment plan (${risks.length} risks)`

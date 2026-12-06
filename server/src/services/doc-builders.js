@@ -142,36 +142,69 @@ export function withLanguage(language, build) {
 
 // --------------------------------------------------------------- scope -----
 
-function scopeBody(model, params, org) {
+/**
+ * Whether the organisation chose to scope this package to the whole
+ * organisation rather than to the domain. Recorded with the user's choices
+ * (parameterOverrides.scopeMode), so a rebuild or the other language keeps it.
+ */
+export const isOrgWideScope = (params) => params?.scopeMode === 'organization';
+
+/**
+ * What the domain governs, as scope lines. A domain that states its own estate
+ * is scoped to it; otherwise to the areas its requirements address, which are
+ * specific to the domain and already exist in both languages.
+ */
+function domainAreas(model, params) {
+  if (model.scope?.length) return model.scope.map((item) => resolveText(item, params));
+  const seen = new Set();
+  return (model.requirements || [])
+    .map((r) => resolveText(r.title || '', params).trim())
+    .filter((title) => title && !seen.has(title) && seen.add(title));
+}
+
+const conflictClause = () => h.p(TP('scope.conflict', 'Where a requirement in this document conflicts with a legal or regulatory obligation, the legal or regulatory obligation prevails and the conflict shall be recorded as an exception.'));
+
+function estateList(org) {
   const env = Array.isArray(org?.technology_env) ? org.technology_env : [];
-  // A domain that states its own estate is scoped to it. Listing the whole
-  // technology stack in, say, a social media policy put the core banking
-  // system and the database estate in scope of a document that governs
-  // neither.
-  if (model.scope?.length) {
+  return h.ul([
+    TP('scope.allSystems', 'All information systems that store, process or transmit organisational information, regardless of hosting location.'),
+    TP('scope.allEnvironments', 'All environments including production, disaster recovery, test and development.'),
+    env.length
+      ? TP('scope.envInUse', `Technology environments in use: ${env.join(', ')}.`, { list: env.join('، ') })
+      : TP('scope.platforms', 'All technology platforms recorded in the asset inventory.'),
+    TP('scope.thirdParty', 'All third-party services delivering or supporting in-scope functions.')
+  ]);
+}
+
+function scopeBody(model, params, org) {
+  const areas = domainAreas(model, params);
+  // The whole organisation, when that is what was chosen: its people, its
+  // estate, and within it what this domain governs.
+  if (isOrgWideScope(params)) {
     return joinBlocks(
-      h.p(TP('scope.appliesToDomain',
-        `This document applies to all ${params.orgName} employees, contractors, consultants, temporary staff and third parties who manage, operate, support or have access to the assets of the ${model.name} domain.`,
-        { org: params.orgName, domain: model.name })),
-      h.p(TP('scope.domainLead', 'It covers:')),
-      h.ul(model.scope.map((item) => resolveText(item, params))),
-      h.p(TP('scope.conflict', 'Where a requirement in this document conflicts with a legal or regulatory obligation, the legal or regulatory obligation prevails and the conflict shall be recorded as an exception.'))
+      h.p(TP('scope.orgWide',
+        `This document applies across the whole of ${params.orgName}: every business unit, location and subsidiary, and all employees, contractors, consultants, temporary staff and third parties with access to its information or information systems.`,
+        { org: params.orgName })),
+      h.p(TP('scope.estateLead', 'It applies to the following in-scope estate:')),
+      estateList(org),
+      h.p(TP('scope.orgWideGoverns', `Within that scope, it governs the ${model.name} domain:`, { domain: model.name })),
+      h.ul(areas),
+      conflictClause()
     );
   }
+  // The domain: the people who deal with it and what it covers. Listing the
+  // whole technology stack in, say, a social media policy put the core
+  // banking system and the database estate in scope of a document that
+  // governs neither.
   return joinBlocks(
-    h.p(TP('scope.appliesTo',
-      `This document applies to all ${params.orgName} employees, contractors, consultants, temporary staff and third parties who access, operate or support information systems within the ${model.name} domain.`,
+    h.p(TP('scope.appliesToDomain',
+      `This document applies to all ${params.orgName} employees, contractors, consultants, temporary staff and third parties who manage, operate, support or have access to the assets of the ${model.name} domain.`,
       { org: params.orgName, domain: model.name })),
-    h.p(TP('scope.estateLead', 'It applies to the following in-scope estate:')),
-    h.ul([
-      TP('scope.allSystems', 'All information systems that store, process or transmit organisational information, regardless of hosting location.'),
-      TP('scope.allEnvironments', 'All environments including production, disaster recovery, test and development.'),
-      env.length
-        ? TP('scope.envInUse', `Technology environments in use: ${env.join(', ')}.`, { list: env.join('، ') })
-        : TP('scope.platforms', 'All technology platforms recorded in the asset inventory.'),
-      TP('scope.thirdParty', 'All third-party services delivering or supporting in-scope functions.')
-    ]),
-    h.p(TP('scope.conflict', 'Where a requirement in this document conflicts with a legal or regulatory obligation, the legal or regulatory obligation prevails and the conflict shall be recorded as an exception.'))
+    h.p(model.scope?.length
+      ? TP('scope.domainLead', 'It covers:')
+      : TP('scope.areasLead', 'It covers the following areas, each addressed by a statement of this Policy:')),
+    h.ul(areas),
+    conflictClause()
   );
 }
 
@@ -530,9 +563,15 @@ export function buildStandard({ model, params, frameworkCodes, frameworks }) {
 
       section('scope', 'Scope',
         joinBlocks(
-          h.p(TP('standard.scopeSame', `This Standard applies to the same scope as the ${model.name} Policy.`,
-            { policy: docTitle(model, 'Policy') })),
-          h.p(TP('standard.scopePlatforms', 'Technical requirements apply to every platform capable of enforcing them. Where a platform cannot enforce a requirement, a documented exception with compensating controls is required before the platform enters or remains in service.'))
+          h.p(isOrgWideScope(params)
+            ? TP('standard.scopeOrgWide', `This Standard applies across the whole of ${params.orgName}, within the scope of the ${model.name} Policy, and sets measurable requirements for:`,
+              { org: params.orgName, policy: docTitle(model, 'Policy') })
+            : TP('standard.scopeFor', `This Standard applies within the scope of the ${model.name} Policy, and sets measurable requirements for:`,
+              { policy: docTitle(model, 'Policy') })),
+          h.ul(reqs.map((r) => resolveText(r.title, params))),
+          technical.length
+            ? h.p(TP('standard.scopePlatforms', 'Technical requirements apply to every platform capable of enforcing them. Where a platform cannot enforce a requirement, a documented exception with compensating controls is required before the platform enters or remains in service.'))
+            : null
         ), P.STANDARD, []),
 
       section('mandatory', 'Mandatory Requirements',
@@ -803,12 +842,21 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
 
       section('scope', 'Scope',
         joinBlocks(
-          h.p(TP('procedure.scope',
-            `This Procedure applies to all personnel performing the activities described, across the scope defined in the ${model.name} Policy.`,
-            { policy: docTitle(model, 'Policy') })),
+          h.p(isOrgWideScope(params)
+            ? TP('procedure.scopeOrgWide',
+              `This Procedure applies to all personnel across ${params.orgName} performing the activities described, in every business unit and location, within the scope of the ${model.name} Policy.`,
+              { org: params.orgName, policy: docTitle(model, 'Policy') })
+            : TP('procedure.scope',
+              `This Procedure applies to all personnel performing the activities described, across the scope defined in the ${model.name} Policy.`,
+              { policy: docTitle(model, 'Policy') })),
+          // What the procedure covers in its own words, or else its steps:
+          // either is specific to this procedure, unlike a restated policy scope.
           ...(proc.scope?.length
             ? [h.p(TP('procedure.scopeCovers', 'In particular, it covers:')), h.ul(proc.scope.map((p) => resolveText(p, params)))]
-            : [])
+            : (proc.steps?.length
+              ? [h.p(TP('procedure.scopeActivities', 'It covers the following activities:')),
+                h.ul(proc.steps.map((step) => resolveText(step.name || '', params)).filter(Boolean))]
+              : []))
         ),
         P.PROCEDURE, []),
 
@@ -921,8 +969,11 @@ export function buildGuideline({ model, params }) {
             TP('guideline.status', 'This Guideline is advisory. It does not create obligations. Where it appears to conflict with the Policy or Standard, the Policy or Standard prevails.'))
         ), P.GUIDANCE, []),
       section('scope', 'Scope',
-        h.p(TP('guideline.scope', `Intended for teams implementing or operating ${model.name.toLowerCase()} controls at ${params.orgName}.`,
-          { domain: model.name, org: params.orgName })), P.GUIDANCE, []),
+        h.p(isOrgWideScope(params)
+          ? TP('guideline.scopeOrgWide', `Intended for teams across the whole of ${params.orgName} implementing or operating ${model.name.toLowerCase()} controls.`,
+            { domain: model.name, org: params.orgName })
+          : TP('guideline.scope', `Intended for teams implementing or operating ${model.name.toLowerCase()} controls at ${params.orgName}.`,
+            { domain: model.name, org: params.orgName })), P.GUIDANCE, []),
       section('guidance', 'Implementation Guidance',
         reqs.map((r) => `<h4>${escapeHtml(r.title)}</h4><p>${escapeHtml(resolveText(r.guidance || r.standard, params))}</p>`).join(''),
         P.GUIDANCE, reqs.map((r) => ref.requirement(model.key, r.key))),

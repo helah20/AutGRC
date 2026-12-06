@@ -69,24 +69,34 @@ function recordVersion(documentId, { version, note, type, user }) {
 
 // ------------------------------------------------------------------ list ---
 
-/** How many published documents carry an update from the platform's content. */
+// The documents an update can be applied to: drafts, and published documents
+// (which reopen as a revision). An approved document awaits publication first.
+const UPDATABLE = "status IN ('draft', 'under_review', 'under_revision', 'published')";
+
+/** How many documents carry an update from the platform's content. */
 router.get('/updates', asyncHandler(async (req, res) => {
-  const rows = q.all("SELECT id, generation_meta FROM documents WHERE status = 'published' AND generation_meta IS NOT NULL");
+  const rows = q.all(`SELECT id, generation_meta FROM documents WHERE ${UPDATABLE} AND generation_meta IS NOT NULL`);
   res.json({ count: rows.filter((r) => fromJson(r.generation_meta, {}).updateAvailable).length });
 }));
 
 /**
- * Apply the update to every published document that has one. Each opens as a
- * revision with its edited and locked sections kept, and returns for approval;
- * the approved text stays on record in its version history.
+ * Apply the update to every document that has one, on request. A draft is
+ * rebuilt as its next draft version; a published document opens as a
+ * revision and returns for approval. Edited and locked sections are kept, and
+ * the previous text stays on record in the version history.
  */
 router.post('/updates/apply', requirePermission('document:update'), asyncHandler(async (req, res) => {
-  const rows = q.all("SELECT * FROM documents WHERE status = 'published' AND generation_meta IS NOT NULL")
+  const rows = q.all(`SELECT * FROM documents WHERE ${UPDATABLE} AND generation_meta IS NOT NULL`)
     .filter((d) => fromJson(d.generation_meta, {}).updateAvailable);
   let applied = 0;
   for (const doc of rows) {
     const result = refreshDocument(doc.id, req.user);
     if (result.error) continue;
+    if (doc.status !== 'published') {
+      indexDocument(q.get('SELECT * FROM documents WHERE id = ?', doc.id), loadSections(doc.id));
+      applied += 1;
+      continue;
+    }
     q.run(
       `INSERT INTO document_approvals (id, document_id, action, from_status, to_status, actor_id, actor_name, actor_role, comment, created_at)
        VALUES (?,?,?,?,?,?,?,?,?,?)`,
@@ -96,7 +106,7 @@ router.post('/updates/apply', requirePermission('document:update'), asyncHandler
     indexDocument(q.get('SELECT * FROM documents WHERE id = ?', doc.id), loadSections(doc.id));
     applied += 1;
   }
-  audit(req, { action: 'document:refresh_all', entityType: 'document', summary: `Applied updated content to ${applied} published document(s)` });
+  audit(req, { action: 'document:refresh_all', entityType: 'document', summary: `Applied updated content to ${applied} document(s)` });
   res.json({ applied });
 }));
 

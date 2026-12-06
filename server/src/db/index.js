@@ -105,7 +105,9 @@ const ADDED_COLUMNS = [
   // A hash chain over the audit log, so an entry altered or removed after the
   // fact is detected (services/audit-chain.js).
   ['audit_log', 'prev_hash', 'TEXT'],
-  ['audit_log', 'hash', 'TEXT']
+  ['audit_log', 'hash', 'TEXT'],
+  // The organisation's name in Arabic, used by Arabic documents (services/org-name.js).
+  ['org_profile', 'org_name_ar', 'TEXT']
 ];
 
 function applyColumnMigrations() {

@@ -196,6 +196,8 @@ router.get('/org', asyncHandler(async (req, res) => res.json(getOrgProfile())));
 
 router.put('/org', requirePermission('settings:write'), validate(z.object({
   org_name: z.string().min(2).max(200),
+  // The name in Arabic, used by Arabic documents. Empty means none.
+  org_name_ar: z.string().max(200).nullable().optional(),
   org_type: z.string().max(100).nullable().optional(),
   industry: z.string().max(100).nullable().optional(),
   size: z.string().max(100).nullable().optional(),
@@ -227,11 +229,12 @@ router.put('/org', requirePermission('settings:write'), validate(z.object({
   const facility = b.ot_facility_level === undefined ? (previous.ot_facility_level || null) : b.ot_facility_level;
   const cloudRoles = toJson(b.cloud_roles === undefined ? (previous.cloud_roles || []) : b.cloud_roles);
   const category = b.ncnicc_category === undefined ? (previous.ncnicc_category || null) : b.ncnicc_category;
+  const nameAr = b.org_name_ar === undefined ? (previous.org_name_ar || null) : (String(b.org_name_ar || '').trim() || null);
   q.run(
     `INSERT INTO org_profile (id, org_name, org_type, industry, size, country, regulators, operating_model,
        technology_env, risk_appetite, business_requirements, data_classifications, mfa_required_roles,
-       applicable_frameworks, ot_facility_level, cloud_roles, ncnicc_category, updated_at)
-     VALUES (1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+       applicable_frameworks, ot_facility_level, cloud_roles, ncnicc_category, org_name_ar, updated_at)
+     VALUES (1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
      ON CONFLICT(id) DO UPDATE SET
        org_name = excluded.org_name, org_type = excluded.org_type, industry = excluded.industry,
        size = excluded.size, country = excluded.country, regulators = excluded.regulators,
@@ -241,13 +244,13 @@ router.put('/org', requirePermission('settings:write'), validate(z.object({
        mfa_required_roles = excluded.mfa_required_roles,
        applicable_frameworks = excluded.applicable_frameworks,
        ot_facility_level = excluded.ot_facility_level, cloud_roles = excluded.cloud_roles,
-       ncnicc_category = excluded.ncnicc_category,
+       ncnicc_category = excluded.ncnicc_category, org_name_ar = excluded.org_name_ar,
        updated_at = excluded.updated_at`,
     b.org_name, b.org_type || null, b.industry || null, b.size || null, b.country || null,
     toJson(b.regulators || []), b.operating_model || null, toJson(b.technology_env || []),
     b.risk_appetite || null, b.business_requirements || null, toJson(b.data_classifications || []),
     b.mfa_required_roles ? b.mfa_required_roles.join(',') : mfaRequiredRoles().join(','), frameworks,
-    facility, cloudRoles, category, at
+    facility, cloudRoles, category, nameAr, at
   );
   audit(req, { action: 'settings:org', entityType: 'org_profile', summary: `Updated the organisation profile for ${b.org_name}` });
   res.json(getOrgProfile());

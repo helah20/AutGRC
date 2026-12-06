@@ -1,5 +1,6 @@
 /** Reporting module: compliance, coverage, audit readiness and exports. */
 
+import { orgNameFor } from '../services/org-name.js';
 import express from 'express';
 import { q } from '../db/index.js';
 import { authenticate, requirePermission, audit } from '../middleware/auth.js';
@@ -203,7 +204,7 @@ router.get('/:key/export.xlsx', requirePermission('export:run'), asyncHandler(as
   const buffer = await buildGenericWorkbook({
     title: name, subtitle: description,
     headers: report.headers, rows: report.rows, widths: report.widths,
-    orgName: getOrgProfile().org_name, lang
+    orgName: orgNameFor(getOrgProfile(), lang), lang
   });
   audit(req, { action: 'export:report', entityType: 'report', entityId: req.params.key, summary: `Exported the ${meta.name} report to Excel` });
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

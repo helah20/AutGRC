@@ -120,6 +120,7 @@ export function saveTitles(input) {
   const after = cleanTitles(input);
   q.run('UPDATE org_profile SET titles = ?, updated_at = ? WHERE id = 1', toJson(after), nowIso());
   const records = syncRecords(changePairs(before, after));
-  const documents = refreshGeneratedDocuments();
+  // Bringing documents into line with the new titles is what was asked for.
+  const documents = refreshGeneratedDocuments({ rebuildDrafts: true });
   return { titles: after, records, documents };
 }

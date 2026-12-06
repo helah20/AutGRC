@@ -177,12 +177,11 @@ const moved = syncCatalogue();
 const newlyMapped = syncControlMappings();
 if (newlyMapped) console.log(`[AutGRC] Mapped controls to ${newlyMapped} catalogue requirement(s) not mapped before.`);
 if (moved) console.log(`[AutGRC] Brought ${moved} reference catalogue value(s) in line with the knowledge base.`);
-// Generated documents follow the platform: drafts are rebuilt with the
-// current knowledge base, published ones are marked as having an update.
+// Existing documents never change on their own: those the current knowledge
+// base would write differently are marked as having an update to apply.
 try {
   const refreshed = refreshGeneratedDocuments();
-  if (refreshed.updated) console.log(`[AutGRC] Updated ${refreshed.updated} draft document(s) to the current knowledge base.`);
-  if (refreshed.flagged) console.log(`[AutGRC] ${refreshed.flagged} published document(s) have an update awaiting a revision.`);
+  if (refreshed.flagged) console.log(`[AutGRC] ${refreshed.flagged} document(s) have an update available to apply.`);
 } catch (err) {
   console.warn(`[AutGRC] Generated documents were not refreshed: ${err.message}`);
 }

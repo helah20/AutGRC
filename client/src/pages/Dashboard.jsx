@@ -36,7 +36,7 @@ export default function Dashboard() {
   const { data, loading, error, reload } = useFetch('/dashboard');
   const { user, org, can } = useAuth();
   const { simple } = useSimpleMode();
-  const { t, formatNumber, formatPercent } = useI18n();
+  const { t, formatNumber, formatPercent, language } = useI18n();
   const labels = useLabels();
 
   if (loading) return <Loading label={t('dashboard.loading')} />;
@@ -66,8 +66,8 @@ export default function Dashboard() {
         <div className="page-head-text">
           <h1 className="page-title">{t('dashboard.title')}</h1>
           <p className="page-sub">
-            {simple ? t('dashboard.summarySimple', { org: org?.org_name || '', documents: formatNumber(k.totalDocuments) }) : t('dashboard.summary', {
-              org: org?.org_name || '',
+            {simple ? t('dashboard.summarySimple', { org: (language === 'ar' && org?.org_name_ar) || org?.org_name || '', documents: formatNumber(k.totalDocuments) }) : t('dashboard.summary', {
+              org: (language === 'ar' && org?.org_name_ar) || org?.org_name || '',
               documents: formatNumber(k.totalDocuments),
               controls: formatNumber(k.controls),
               requirements: formatNumber(k.frameworkRequirements)

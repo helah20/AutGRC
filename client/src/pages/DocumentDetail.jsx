@@ -404,7 +404,7 @@ export default function DocumentDetail() {
         <div className="callout" data-callout="note">
           <strong>{t('documentDetailUi.updateTitle')}</strong>
           <p>{t('documentDetailUi.updateBody')}</p>
-          {can('document:update') && doc.status === 'published' && (
+          {can('document:update') && ['published', 'draft', 'under_review', 'under_revision'].includes(doc.status) && (
             <button className="btn btn-primary btn-sm" onClick={async () => {
               try {
                 const res = await api.post(`/documents/${id}/refresh`, {});

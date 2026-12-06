@@ -118,6 +118,10 @@ function OrgSettings({ canEdit }) {
           <input className="input" disabled={!canEdit} value={form.org_name || ''}
             onChange={(e) => setForm((f) => ({ ...f, org_name: e.target.value }))} />
         </Field>
+        <Field label={t('settingsUi.org.nameAr')} hint={t('settingsUi.org.nameArHint')}>
+          <input className="input" dir="rtl" lang="ar" disabled={!canEdit} value={form.org_name_ar || ''}
+            onChange={(e) => setForm((f) => ({ ...f, org_name_ar: e.target.value }))} />
+        </Field>
         <Field label={t('settingsUi.org.type')}>
           <input className="input" disabled={!canEdit} value={form.org_type || ''} placeholder={t('settingsUi.org.typePlaceholder')}
             onChange={(e) => setForm((f) => ({ ...f, org_type: e.target.value }))} />

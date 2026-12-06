@@ -68,6 +68,7 @@ CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_log(entity_type, entity_id)
 CREATE TABLE IF NOT EXISTS org_profile (
   id                    INTEGER PRIMARY KEY CHECK (id = 1),
   org_name              TEXT NOT NULL,
+  org_name_ar           TEXT,
   org_type              TEXT,
   industry              TEXT,
   size                  TEXT,

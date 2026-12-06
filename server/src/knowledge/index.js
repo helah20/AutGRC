@@ -660,7 +660,9 @@ export function buildParameterSet(domainKey, orgProfile = {}, overrides = {}, la
   // is taken from the localised model rather than merged ad hoc here.
   const model = localisedModel(domainKey, language);
   const base = {
-    orgName: orgProfile.org_name || orgProfile.orgName
+    // The Arabic name in an Arabic document, when the organisation gave one.
+    orgName: (language === 'ar' && String(orgProfile.org_name_ar || '').trim())
+      || orgProfile.org_name || orgProfile.orgName
       || (language === 'ar' ? 'المنظمة' : 'the Organisation'),
     ...(model ? model.parameters : {})
   };
