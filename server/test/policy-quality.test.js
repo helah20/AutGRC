@@ -34,7 +34,9 @@ test('the scope is the social media estate, not the whole technology stack', () 
 });
 
 test('ownership, custody and approval are stated once and agree', () => {
-  const governance = sectionText(policy(adopted), 'governance');
+  const doc = policy(adopted);
+  assert.ok(!doc.sections.some((s) => s.key === 'governance' || s.key === 'monitoring'), 'no section repeats another');
+  const governance = sectionText(doc, 'roles');
   assert.match(governance, /Policy owner\s+Chief Information Security Officer/);
   assert.match(governance, /Document custodian\s+Cybersecurity GRC Manager/);
   assert.match(governance, /Policy approver\s+Cybersecurity Steering Committee/);
@@ -74,12 +76,14 @@ test('the regulation written for the domain is flagged when it is not adopted', 
   assert.match(compliance, /NCA-OSMACC sets the controls for this domain/);
 });
 
-test('references separate regulation, implementation guidance and international standards', () => {
-  const references = sectionText(policy(adopted), 'references');
-  const regulatory = references.indexOf('Regulatory requirements');
-  const guides = references.indexOf('Implementation guides');
-  const international = references.indexOf('International standards and frameworks');
-  assert.ok(regulatory >= 0 && guides > regulatory && international > guides);
+test('sources are listed once, typed, with implementation guides apart', () => {
+  const doc = policy(adopted);
+  const compliance = sectionText(doc, 'compliance');
+  assert.match(compliance, /Regulatory requirement/);
+  assert.match(compliance, /International standard or framework/);
+  const references = sectionText(doc, 'references');
+  assert.doesNotMatch(references, /Regulatory requirements:|International standards and frameworks:/, 'not repeated in References');
+  assert.match(references, /Implementation guides/);
   assert.match(references, /GOSMACC-1:2023/);
 });
 
@@ -92,7 +96,9 @@ test('an exception is approved independently and never breaches a mandatory requ
 
 test('the Arabic policy carries the same structure', () => {
   const doc = policy(adopted, 'ar');
-  assert.match(sectionText(doc, 'governance'), /أمين الوثيقة/);
+  assert.match(sectionText(doc, 'roles'), /أمين الوثيقة/);
+  // No English official text under the Arabic clauses: cited, and listed once.
+  assert.doesNotMatch(doc.sections.find((s) => s.key === 'statements').body, /class="subclause"><span class="clause-ref">[\d.]+<\/span> [A-Z]/);
   assert.match(sectionText(doc, 'references'), /الأدلة الإرشادية/);
   assert.doesNotMatch(sectionText(doc, 'scope'), /Core Banking/);
 });

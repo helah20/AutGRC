@@ -248,8 +248,8 @@ test('AutGRC end-to-end governance workflow', {
 
   // The policy must carry its required sections.
   const keys = policy.body.sections.map((s) => s.section_key);
-  for (const required of ['purpose', 'scope', 'objectives', 'statements', 'roles', 'governance',
-    'compliance', 'exceptions', 'monitoring', 'review', 'enforcement', 'references']) {
+  for (const required of ['purpose', 'scope', 'objectives', 'statements', 'roles',
+    'compliance', 'exceptions', 'review', 'enforcement', 'references']) {
     assert.ok(keys.includes(required), `policy missing section "${required}"`);
   }
 

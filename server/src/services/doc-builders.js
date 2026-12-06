@@ -230,25 +230,24 @@ function sourceType(f) {
     : TP('provenance.international', 'International standard or framework');
 }
 
+/** A source's name with its edition, unless the name already carries it. */
+function sourceLabel(f) {
+  const name = fwName(f);
+  const version = fwVersion(f);
+  return !version || name.includes(version) ? name : `${name} — ${version}`;
+}
+
 /**
- * References in three kinds, never mixed: regulatory requirements the
- * organisation must meet, implementation guides that explain how to meet
- * them, and international standards and frameworks it has adopted.
+ * Implementation guides for the cited sources: they explain how to meet a
+ * requirement and are not requirements themselves, so they are listed apart
+ * from the sources in the Compliance table.
  */
-function referenceGroups(cited, model) {
-  const comma = activeT.isRtl ? '، ' : ', ';
-  const line = (f) => `${fwName(f)} — ${fwPublisher(f)}${fwVersion(f) ? `${comma}${fwVersion(f)}` : ''}`;
-  const regulatory = cited.filter((f) => f.provenance === 'regulatory_requirement' || f.kind === 'regulation');
-  const international = cited.filter((f) => !regulatory.includes(f));
+function guideReferences(cited, model) {
   const guides = (model.guides || []).filter((g) => !g.implements || cited.some((f) => f.code === g.implements));
-  return [
-    regulatory.length ? h.p(TP('references.regulatory', 'Regulatory requirements:')) : '',
-    regulatory.length ? h.ul(regulatory.map(line)) : '',
-    guides.length ? h.p(TP('references.guides', 'Implementation guides (explain how to apply the requirements; not requirements themselves):')) : '',
-    guides.length ? h.ul(guides.map((g) => `${(activeT.isRtl && g.nameAr) || g.name} — ${(activeT.isRtl && g.publisherAr) || g.publisher}`)) : '',
-    international.length ? h.p(TP('references.international', 'International standards and frameworks:')) : '',
-    international.length ? h.ul(international.map(line)) : ''
-  ];
+  return guides.length
+    ? [h.p(TP('references.guides', 'Implementation guides (explain how to apply the requirements; not requirements themselves):')),
+      h.ul(guides.map((g) => `${(activeT.isRtl && g.nameAr) || g.name} — ${(activeT.isRtl && g.publisherAr) || g.publisher}`))]
+    : [];
 }
 
 // -------------------------------------------------------------- policy -----
@@ -267,27 +266,25 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
     req: r,
     regulatory: regulatoryClauses(r, regulatory, used, activeT.language)
   }));
-  const quoted = clauses.flatMap((c) => c.regulatory.filter((x) => !x.missing && !x.arabicOnly && !otherCloudRole(x, org)));
+  const quotedAll = clauses.flatMap((c) => c.regulatory.filter((x) => !x.missing && !x.arabicOnly && !otherCloudRole(x, org)));
+  const quoted = quotedAll.filter((x) => !x.englishOnly);
   const otherRole = clauses.flatMap((c) => c.regulatory.filter((x) => otherCloudRole(x, org)));
   const missing = clauses.flatMap((c) => c.regulatory.filter((x) => x.missing));
   const arabicOnly = clauses.flatMap((c) => c.regulatory.filter((x) => x.arabicOnly));
-  const englishOnly = quoted.filter((x) => x.englishOnly);
+  const englishOnly = quotedAll.filter((x) => x.englishOnly);
 
   const statementsBody = `<ol class="clause-list">${clauses
     .map((c) => {
       const own = `<li><span class="clause-ref">${escapeHtml(c.ref)}</span> <strong>${escapeHtml(c.req.title)}.</strong> `
         + `${escapeHtml(c.text)} `
         + `<span class="clause-source">[${escapeHtml(refLabel(applicableRefs(c.req, frameworkCodes)))}]</span></li>`;
-      const subs = c.regulatory.filter((x) => !x.missing && !x.arabicOnly && !otherCloudRole(x, org)).map((x, j) => {
+      // A control whose Arabic text is not held is cited in the bracket after
+      // the statement and listed once in the note below the statements; a
+      // line under every clause saying so only repeated the note.
+      const subs = c.regulatory.filter((x) => !x.missing && !x.arabicOnly && !x.englishOnly && !otherCloudRole(x, org)).map((x, j) => {
         const scope = applicabilityNote(x.applicability, org);
-        // The Arabic edition never mixes English prose into the clause: where
-        // the publisher's Arabic text is not held, it cites the control and
-        // points to the official wording rather than translating it.
-        const text = x.englishOnly
-          ? TP('policy.englishOnlyPointer', 'The official text of this control is published in English; it is quoted in the English edition of this Policy and in the publisher\'s source.')
-          : x.text;
         return `<li class="subclause"><span class="clause-ref">${escapeHtml(`${c.ref}.${j + 1}`)}</span> `
-          + `${escapeHtml(text)}${scope ? ` <em class="clause-scope">(${escapeHtml(scope)})</em>` : ''} <span class="clause-source">[${escapeHtml(`${x.framework} ${x.ref}`)}]</span></li>`;
+          + `${escapeHtml(x.text)}${scope ? ` <em class="clause-scope">(${escapeHtml(scope)})</em>` : ''} <span class="clause-source">[${escapeHtml(`${x.framework} ${x.ref}`)}]</span></li>`;
       });
       return own + subs.join('');
     })
@@ -327,15 +324,15 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
   const omitted = frameworks.filter((f) => !citedCodes.has(f.code));
   const unadopted = (model.principal || []).filter((code) => frameworkCodes.length && !frameworkCodes.includes(code));
 
+  // A role with nothing to be accountable or responsible for in this domain
+  // has no row: it would only say so.
+  const listSep = activeT.language === 'ar' ? '؛ ' : '; ';
   const roleRows = model.roles.map((code) => {
     const acts = model.raciActivities.filter((a) => a.assign[code] === 'A').map((a) => a.activity);
     const resp = model.raciActivities.filter((a) => a.assign[code] === 'R').map((a) => a.activity);
-    return [
-      RN(code),
-      acts.length ? acts.join('; ') : T('No accountability assigned in this domain'),
-      resp.length ? resp.join('; ') : '—'
-    ];
-  });
+    if (!acts.length && !resp.length) return null;
+    return [RN(code), acts.length ? acts.join(listSep) : '—', resp.length ? resp.join(listSep) : '—'];
+  }).filter(Boolean);
 
   return {
     reference: null,
@@ -370,46 +367,38 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
           ...regulatoryNotes
         ), P.POLICY, reqs.flatMap((r) => refsForRequirement(model.key, r, frameworkCodes))),
 
+      // One section for who does what: the document roles (named the same way
+      // as in document control, so the owner, the custodian and the approver
+      // never disagree with the cover page), then the domain's own roles.
+      // A separate Governance section repeated the first table as a list.
       section('roles', 'Roles and Responsibilities',
         joinBlocks(
+          h.table([T('Document role'), T('Assigned to')], [
+            [TP('governance.roleOwner', 'Policy owner'), RN('ciso')],
+            [TP('governance.roleApprover', 'Policy approver'), TP('governance.committee', 'Cybersecurity Steering Committee')],
+            [TP('governance.roleCustodian', 'Document custodian'), RN('grc_manager')],
+            [TP('governance.roleImplement', 'Policy implementation and execution'), implementers(model).map(RN).join(activeT.language === 'ar' ? '، ' : ', ')],
+            [TP('governance.roleAssurance', 'Independent assurance'), RN('internal_auditor')]
+          ]),
+          h.p(TP('governance.custodian', 'The Cybersecurity GRC Manager is the document custodian: maintains the Policy, its supporting Standard and Procedure and the control library that implements it, and measures compliance with them.')),
           h.p(TP('policy.rolesLead',
             `The following roles carry accountability and responsibility for this Policy. The complete assignment is recorded in the ${model.name} RACI Matrix.`,
             { matrix: docTitle(model, 'RACI Matrix') })),
           h.table([T('Role'), T('Accountable for'), T('Responsible for')], roleRows)
         ), P.POLICY, [ref.requirement(model.key, 'raci')]),
 
-      section('governance', 'Governance',
-        joinBlocks(
-          h.p(TP('governance.lead', 'This Policy is governed as follows:')),
-          h.ul([
-            TP('governance.owner', 'The Chief Information Security Officer owns this Policy and is accountable for its adequacy.'),
-            TP('governance.approver', 'The Cybersecurity Steering Committee approves this Policy and any material amendment to it.'),
-            TP('governance.custodian', 'The Cybersecurity GRC Manager is the document custodian: maintains the Policy, its supporting Standard and Procedure and the control library that implements it, and measures compliance with them.'),
-            TP('governance.reporting', 'Control performance is reported to the Cybersecurity Steering Committee on the agreed reporting cycle.'),
-            TP('governance.assurance', 'Internal Audit provides independent assurance over the controls implementing this Policy.')
-          ]),
-          // One set of document roles, named the same way in document control,
-          // so the owner, the custodian and the approver never disagree
-          // between the cover page and this section.
-          h.table([T('Document role'), T('Assigned to')], [
-            [TP('governance.roleOwner', 'Policy owner'), RN('ciso')],
-            [TP('governance.roleCustodian', 'Document custodian'), RN('grc_manager')],
-            [TP('governance.roleApprover', 'Policy approver'), TP('governance.committee', 'Cybersecurity Steering Committee')],
-            ...(model.roles.includes('business_owner')
-              ? [[TP('governance.roleBusiness', 'Business owner'), RN('business_owner')]] : []),
-            [TP('governance.roleImplement', 'Policy implementation and execution'), implementers(model).map(RN).join(activeT.language === 'ar' ? '، ' : ', ')],
-            [TP('governance.roleCompliance', 'Policy compliance measurement'), RN('grc_manager')],
-            [TP('governance.roleAssurance', 'Independent assurance'), RN('internal_auditor')]
-          ])
-        ), P.POLICY, []),
-
       section('compliance', 'Compliance',
         joinBlocks(
           h.p(TP('compliance.mandatory', 'Compliance with this Policy is mandatory. Compliance is assessed through control testing, internal review and independent audit.')),
+          // A Policy states what must be achieved; the indicator table, with its
+          // targets and frequencies, is the Standard's.
+          h.p(TP('monitoring.byStandard',
+            `The effectiveness of this Policy is measured through the indicators defined in the ${docTitle(model, 'Standard')}, and the results are reported to the Cybersecurity Steering Committee on the agreed reporting cycle.`,
+            { standard: docTitle(model, 'Standard') })),
           h.p(TP('compliance.sourcesLead', 'This Policy supports compliance with the following authoritative sources:')),
           h.table([TP('compliance.colSource', 'Source'), TP('compliance.colType', 'Type'), TP('compliance.colRequirements', 'Referenced requirements')],
             cited.map((f) => [
-              fwName(f),
+              sourceLabel(f),
               sourceType(f),
               refLabel(reqs.flatMap((r) => applicableRefs(r, [f.code])))
             ])),
@@ -424,7 +413,7 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
               `Adopted sources this Policy does not cite are not listed: ${omitted.map((f) => f.code).join(', ')}.`,
               { list: omitted.map((f) => f.code).join('، ') }))
             : ''
-        ), P.FRAMEWORK, cited.map((f) => ({ type: 'framework', framework: f.code }))),
+        ), P.FRAMEWORK, [...cited.map((f) => ({ type: 'framework', framework: f.code })), ...reqs.map((r) => ref.requirement(model.key, r.key))]),
 
       section('exceptions', 'Exceptions',
         joinBlocks(
@@ -439,15 +428,6 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
             TP('exceptions.register', 'All exceptions in force shall be recorded in the exception register and reported to the Cybersecurity Steering Committee.')
           ])
         ), P.POLICY, []),
-
-      // A Policy states what must be achieved; the indicator table, with its
-      // targets and frequencies, is the Standard's. Repeating it here gave the
-      // reader the same table three times across the package.
-      section('monitoring', 'Monitoring and Measurement',
-        h.p(TP('monitoring.byStandard',
-          `The effectiveness of this Policy is measured through the indicators defined in the ${docTitle(model, 'Standard')}, and the results are reported to the Cybersecurity Steering Committee on the agreed reporting cycle.`,
-          { standard: docTitle(model, 'Standard') })),
-        P.POLICY, reqs.map((r) => ref.requirement(model.key, r.key))),
 
       section('review', 'Review',
         joinBlocks(
@@ -480,7 +460,9 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
             TP('references.classification', 'Information Classification and Handling Standard'),
             TP('references.incident', 'Cybersecurity Incident Management Procedure')
           ]),
-          ...referenceGroups(cited, model)
+          // The sources themselves, with their type, are in the Compliance
+          // table; listing them again here said the same thing twice.
+          ...guideReferences(cited, model)
         ), P.POLICY, [])
     ]
   };

@@ -88,7 +88,7 @@ test('a change of title reaches documents and records generated earlier', () => 
   assert.ok(result.documents.updated > 0, 'drafts rebuilt');
   const edited = q.get("SELECT body FROM document_sections WHERE section_key = 'purpose' AND provenance = 'user_input'").body;
   assert.equal(edited, '<p>Reported to the Chief Cybersecurity Officer monthly.</p>', 'the person\'s wording kept, the title updated');
-  const policy = q.get("SELECT s.body FROM document_sections s JOIN documents d ON d.id = s.document_id WHERE d.language = 'en' AND d.doc_type = 'policy' AND s.section_key = 'governance'").body;
+  const policy = q.get("SELECT s.body FROM document_sections s JOIN documents d ON d.id = s.document_id WHERE d.language = 'en' AND d.doc_type = 'policy' AND s.section_key = 'roles'").body;
   assert.match(policy, /Chief Cybersecurity Officer/);
   assert.doesNotMatch(policy, /Director of Cybersecurity/);
   assert.equal(q.get("SELECT COUNT(*) AS n FROM controls WHERE accountable_role LIKE '%Director of Cybersecurity%'").n, 0);
