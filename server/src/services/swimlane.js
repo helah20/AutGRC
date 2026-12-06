@@ -30,7 +30,10 @@ export function swimlanes(steps, resolve = (t) => t) {
     const actor = resolve(step.actor);
     let lane = lanes.indexOf(actor);
     if (lane === -1) { lanes.push(actor); lane = lanes.length - 1; }
-    return { no: i + 1, lane, name: resolve(step.name), actor, decision: step.decision };
+    const decision = step.decision
+      ? Object.fromEntries(Object.entries(step.decision).map(([k, v]) => [k, typeof v === 'string' ? resolve(v) : v]))
+      : step.decision;
+    return { no: i + 1, lane, name: resolve(step.name), actor, decision };
   });
   return { lanes, rows };
 }
