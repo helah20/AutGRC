@@ -416,8 +416,25 @@ function isArabicHtml(html) {
  * interface, and an English one left to right.
  */
 export function Prose({ html, className = '' }) {
+  const rtl = isArabicHtml(html);
   return (
-    <div className={`prose ${className}`} dir={isArabicHtml(html) ? 'rtl' : 'ltr'}
-      dangerouslySetInnerHTML={{ __html: html || '' }} />
+    <div className={`prose ${className}`} dir={rtl ? 'rtl' : 'ltr'}
+      dangerouslySetInnerHTML={{ __html: rtl ? isolateLatin(html || '') : (html || '') }} />
   );
+}
+
+/**
+ * Isolates each English run in Arabic text (an organisation name, a term the
+ * regulator gives in English, a control reference) so the bidirectional
+ * algorithm keeps it whole: without it "(Single-factor authentication)"
+ * reads "Single-) … factor authentication(" and a wrapped list of references
+ * comes out in the wrong order. Only text between tags is touched, and
+ * entities are left as they are.
+ */
+const LATIN_RUN = /(&[#\w]+;)|([A-Za-z][A-Za-z0-9 .\-\/+_:#’']*[A-Za-z0-9])|([A-Za-z])/g;
+export function isolateLatin(html) {
+  return html.split(/(<[^>]*>)/).map((part) => (
+    part.startsWith('<') ? part
+      : part.replace(LATIN_RUN, (m, entity) => (entity ? m : `<bdi>${m}</bdi>`))
+  )).join('');
 }

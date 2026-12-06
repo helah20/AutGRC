@@ -22,7 +22,9 @@ import { scorecard } from './scorecard.js';
 export const MBSS_SECTIONS = ['purpose', 'scope', 'sources', 'roles', 'golive', 'verification', 'exceptions', 'review'];
 
 export const REQUIRED_SECTIONS = {
-  policy: ['purpose', 'scope', 'objectives', 'statements', 'roles', 'governance', 'compliance', 'exceptions', 'monitoring', 'review', 'enforcement', 'references'],
+  // Governance was folded into Roles and Monitoring into Compliance: each
+  // repeated what the other already said.
+  policy: ['purpose', 'scope', 'objectives', 'statements', 'roles', 'compliance', 'exceptions', 'review', 'enforcement', 'references'],
   // A Standard's generic security properties and a Procedure's separate
   // decision table were dropped: the first said the same thing in every
   // Standard, and the decisions now sit in the step they belong to.
@@ -895,7 +897,8 @@ export function checkPolicyDesign({ doc, sections }) {
     }
   }
 
-  const governance = body('governance');
+  // Policies generated before Governance was folded into Roles keep it there.
+  const governance = body('governance') || body('roles');
   if (governance && !/custodian|أمين الوثيقة/i.test(governance)) {
     out.push(finding({
       category: 'accountability', severity: 'medium',
@@ -903,12 +906,15 @@ export function checkPolicyDesign({ doc, sections }) {
       detail: 'Governance names the owner and the maintainer differently from document control, so a reader cannot tell who owns, who maintains and who approves the Policy.',
       location: 'Governance',
       recommendation: 'State the Policy owner, the document custodian and the approver, named the same way as in document control.',
-      evidence: fixAt(doc, 'edit_section', { sectionKey: 'governance' })
+      evidence: fixAt(doc, 'edit_section', { sectionKey: body('governance') ? 'governance' : 'roles' })
     }));
   }
 
+  // The sources' types are in the Compliance table; only a Policy that
+  // lists them in its references needs them grouped there.
   const references = body('references');
-  if (references && !/Implementation guides|International standards|الأدلة الإرشادية|المعايير والأطر الدولية|Regulatory requirements:|المتطلبات التنظيمية:/.test(references)) {
+  const typed = /Regulatory requirement|متطلب تنظيمي/.test(body('compliance'));
+  if (references && !typed && !/Implementation guides|International standards|الأدلة الإرشادية|المعايير والأطر الدولية|Regulatory requirements:|المتطلبات التنظيمية:/.test(references)) {
     out.push(finding({
       category: 'completeness', severity: 'low',
       title: 'References mix regulation, guidance and international standards',

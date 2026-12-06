@@ -77,6 +77,9 @@
   padding: 1px 6px; border-radius: 3px;
 }
 .prose .clause-source { display: inline-block; font-size: 11px; color: var(--text-faint); font-family: var(--mono); margin-inline-start: 4px; }
+/* A bracketed list of references reads left to right in either language. */
+.prose[dir="rtl"] .clause-source { direction: ltr; unicode-bidi: isolate; }
+.prose bdi { unicode-bidi: isolate; }
 
 /* Procedures generated before the step table still carry this markup. */
 .prose .proc-step { border-inline-start: 2px solid var(--border-strong); padding: 0 0 4px 16px; margin: 0 0 18px; position: relative; }
