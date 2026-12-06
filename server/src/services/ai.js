@@ -16,10 +16,10 @@
  */
 
 import config from '../config.js';
-import { q, nowIso, toJson } from '../db/index.js';
+import { q, nowIso, toJson, fromJson } from '../db/index.js';
 import { id } from '../utils/ids.js';
 import { htmlToText, sanitiseHtml, h, joinBlocks } from './html.js';
-import { DOMAIN_MODELS, domainName, resolveText } from '../knowledge/index.js';
+import { DOMAIN_MODELS, domainName, resolveText, localisedModel } from '../knowledge/index.js';
 
 export function activeProvider() {
   return config.ai.provider === 'anthropic' && config.ai.apiKey ? 'anthropic' : 'builtin';
@@ -292,19 +292,33 @@ export async function aiReview({ document, sections, engineFindings, userId = nu
   // Built-in reviewer: knowledge-base coverage checks the engine does not do.
   const findings = [];
   if (model) {
+    // The requirement titles in the document's own language: an Arabic
+    // document holds the Arabic titles, so matching it against the English
+    // ones found every requirement missing.
+    const own = document.language === 'ar' ? localisedModel(document.domain_key, 'ar') : model;
+    const titleOf = new Map((own?.requirements || []).map((r) => [r.key, r.title]));
     const text = sections.map((s) => htmlToText(s.body)).join('\n').toLowerCase();
+    // Letters of any script; \W treats every Arabic letter as a separator.
+    const wordsOf = (title) => title.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 4);
     const missing = model.requirements.filter((r) => {
-      const words = r.title.toLowerCase().split(/\W+/).filter((w) => w.length > 4);
+      const words = wordsOf(titleOf.get(r.key) || r.title);
       if (!words.length) return false;
       const hits = words.filter((w) => text.includes(w)).length;
       return hits / words.length < 0.4;
     });
+    // The gap is stated against the sources the document was generated
+    // against, not every framework in the catalogue.
+    const meta = typeof document.generation_meta === 'string' ? fromJson(document.generation_meta, {}) : (document.generation_meta || {});
+    const adopted = meta.frameworks || [];
+    const gapRefs = (r) => Object.entries(r.refs)
+      .filter(([c]) => !adopted.length || adopted.includes(c))
+      .map(([c, l]) => `${c} ${l.join('/')}`).join(', ');
     if (document.doc_type === 'policy' || document.doc_type === 'standard') {
       for (const r of missing.slice(0, 6)) {
         findings.push({
           category: 'completeness', severity: 'medium', source: 'ai',
           title: `Requirement not addressed: ${r.title}`,
-          detail: `The ${domainName(document.domain_key)} requirement model includes "${r.title}", which does not appear to be addressed in this document. Leaving it out creates a gap against ${Object.entries(r.refs).map(([c, l]) => `${c} ${l.join('/')}`).join(', ')}.`,
+          detail: `The ${domainName(document.domain_key)} requirement model includes "${r.title}", which does not appear to be addressed in this document. Leaving it out creates a gap against ${gapRefs(r) || 'the domain model'}.`,
           location: document.reference,
           recommendation: `Add a statement covering: ${r.controlName}.`
         });
