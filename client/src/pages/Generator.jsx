@@ -42,6 +42,8 @@ export default function Generator() {
   const [docTypes, setDocTypes] = useState(DEFAULT_TYPES);
   const [domainKey, setDomainKey] = useState('');
   const [classification, setClassification] = useState('internal');
+  // The scope the documents state: the domain, or the whole organisation.
+  const [scope, setScope] = useState('domain');
   // Generated in whichever language the reader is working in by default.
   const [docLanguage, setDocLanguage] = useState(language);
   // By default the package is written in both languages, linked section by
@@ -131,7 +133,7 @@ export default function Generator() {
     setBusy(true);
     try {
       const res = await api.post('/generator/preview', {
-        domainKey, docTypes, parameterOverrides: changedOverrides(), classification,
+        domainKey, docTypes, parameterOverrides: changedOverrides(), classification, scope,
         language: docLanguage,
         ...(titlesTouched ? { titles: titleValues } : {})
       });
@@ -150,7 +152,7 @@ export default function Generator() {
     setBusy(true);
     try {
       const res = await api.post('/generator/generate', {
-        domainKey, docTypes, parameterOverrides: changedOverrides(),
+        domainKey, docTypes, parameterOverrides: changedOverrides(), scope,
         classification, ownerId: ownerId || null, approverId: approverId || null,
         language: docLanguage, bilingual, allowDuplicate,
         ...(titlesTouched && can('settings:write') ? { titles: titleValues } : {})
@@ -255,6 +257,7 @@ export default function Generator() {
           <Card title={t('generatorUi.orgTitle')} subtitle={t('generatorUi.orgSubtitle')}>
             <dl className="definition">
               <dt>{t('generatorUi.orgName')}</dt><dd>{options.org.org_name || t('generatorUi.notSet')}</dd>
+              <dt>{t('generatorUi.orgNameAr')}</dt><dd lang="ar">{options.org.org_name_ar || <span className="muted">{t('generatorUi.orgNameArUnset')}</span>}</dd>
               <dt>{t('generatorUi.orgType')}</dt><dd>{options.org.org_type || <span className="muted">{t('generatorUi.notSetAssumption')}</span>}</dd>
               <dt>{t('generatorUi.industry')}</dt><dd>{options.org.industry || <span className="muted">{t('generatorUi.notSetAssumption')}</span>}</dd>
               <dt>{t('generatorUi.size')}</dt><dd>{options.org.size || <span className="muted">{t('generatorUi.notSet')}</span>}</dd>
@@ -294,6 +297,18 @@ export default function Generator() {
                 <p style={{ marginBottom: 0 }}>{t('generator.noArabicModelBody')}</p>
               </div>
             )}
+          </Card>
+
+          <Card title={t('generator.scopeTitle')} subtitle={t('generator.scopeSubtitle')}>
+            <div className="checkbox-row">
+              {['domain', 'organization'].map((code) => (
+                <label key={code} className={`checkbox-chip ${scope === code ? 'on' : ''}`}>
+                  <input type="radio" name="doc-scope" checked={scope === code} onChange={() => setScope(code)} />
+                  {t(`generator.scope_${code}`)}
+                </label>
+              ))}
+            </div>
+            <p className="tiny muted" style={{ marginTop: 8, marginBottom: 0 }}>{t(`generator.scopeHint_${scope}`)}</p>
           </Card>
 
           {domainDetail.titles?.length > 0 && (

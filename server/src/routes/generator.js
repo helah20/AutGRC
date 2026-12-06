@@ -79,6 +79,12 @@ router.get('/domains/:key', asyncHandler(async (req, res) => {
   });
 }));
 
+/** The user's choices, with the scope recorded among them only when it is not the default. */
+function overridesOf(body) {
+  const { scopeMode, ...rest } = body.parameterOverrides || {};
+  return body.scope === 'organization' ? { ...rest, scopeMode: 'organization' } : rest;
+}
+
 const generateSchema = z.object({
   domainKey: z.string().min(2),
   docTypes: z.array(z.enum(['policy', 'standard', 'procedure', 'guideline', 'framework', 'roles', 'raci', 'control_matrix'])).min(1),
@@ -87,6 +93,9 @@ const generateSchema = z.object({
   // document. Made per package it drifted, and two policies in one library
   // could cite different source sets with nothing recording why.
   parameterOverrides: z.record(z.string(), z.string()).default({}),
+  // The scope the documents state: the domain they govern, or the whole
+  // organisation. Kept with the package's choices so a rebuild keeps it.
+  scope: z.enum(['domain', 'organization']).default('domain'),
   classification: z.enum(['public', 'internal', 'confidential', 'secret', 'top_secret']).default('internal'),
   ownerId: z.string().nullable().optional(),
   approverId: z.string().nullable().optional(),
@@ -113,7 +122,7 @@ router.post('/preview', requirePermission('generate:run'), validate(generateSche
     docTypes: req.body.docTypes,
     frameworkCodes: applicableFrameworkCodes(),
     org: req.body.titles ? { ...org, titles: { ...org.titles, ...req.body.titles } } : org,
-    parameterOverrides: req.body.parameterOverrides,
+    parameterOverrides: overridesOf(req.body),
     language: req.body.language
   });
   res.json({ ...preview, existing: existingDocuments(req.body.domainKey, req.body.docTypes, req.body.language), ai: providerInfo() });
@@ -144,7 +153,7 @@ router.post('/generate', requirePermission('generate:run'), validate(generateSch
     docTypes: req.body.docTypes,
     frameworkCodes: applicableFrameworkCodes(),
     org,
-    parameterOverrides: req.body.parameterOverrides,
+    parameterOverrides: overridesOf(req.body),
     userId: req.user.id,
     ownerId: req.body.ownerId || req.user.id,
     approverId: req.body.approverId || null,
@@ -167,7 +176,7 @@ router.post('/generate', requirePermission('generate:run'), validate(generateSch
         docTypes: req.body.docTypes,
         frameworkCodes: applicableFrameworkCodes(),
         org,
-        parameterOverrides: req.body.parameterOverrides,
+        parameterOverrides: overridesOf(req.body),
         userId: req.user.id,
         ownerId: req.body.ownerId || req.user.id,
         approverId: req.body.approverId || null,

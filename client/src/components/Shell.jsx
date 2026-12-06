@@ -80,7 +80,8 @@ const NAV = [
 export default function Shell({ children }) {
   const labels = useLabels();
   const { user, org, logout, can } = useAuth();
-  const { t, formatNumber } = useI18n();
+  const { t, formatNumber, language } = useI18n();
+  const orgName = (language === 'ar' && org?.org_name_ar) || org?.org_name;
   const navigate = useNavigate();
   const location = useLocation();
   const [counts, setCounts] = useState({});
@@ -185,7 +186,7 @@ export default function Shell({ children }) {
         </div>
 
         <div className="sidebar-footer">
-          <div className="truncate" title={org?.org_name}>{org?.org_name || t('shellUi.organisation')}</div>
+          <div className="truncate" title={orgName}>{orgName || t('shellUi.organisation')}</div>
           <div>{t('app.version')}</div>
         </div>
       </nav>

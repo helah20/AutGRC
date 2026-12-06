@@ -40,9 +40,19 @@ test('a new document records what it was built from', () => {
   assert.equal(meta().contentRevision, contentRevision());
 });
 
-test('a draft is rebuilt, keeping what a person wrote', () => {
+test('an existing draft is marked, never changed on its own', () => {
   age();
   const result = refreshGeneratedDocuments();
+  assert.equal(result.updated, 0, 'nothing is rebuilt at startup');
+  assert.equal(result.flagged, 1);
+  assert.equal(section('scope').body, '<p>Old scope covering every system.</p>', 'the draft text is untouched');
+  assert.equal(meta().updateAvailable, true);
+  assert.equal(q.get('SELECT version FROM documents WHERE id = ?', docId).version, '0.1');
+});
+
+test('a draft is rebuilt when asked, keeping what a person wrote', () => {
+  age();
+  const result = refreshGeneratedDocuments({ rebuildDrafts: true });
   assert.equal(result.updated, 1);
   assert.match(section('scope').body, /official accounts on every social media platform/);
   assert.equal(section('objectives').body, '<p>The organisation wrote this.</p>', 'an edited section is kept');
@@ -56,7 +66,8 @@ test('a draft is rebuilt, keeping what a person wrote', () => {
   assert.match(updated.snapshot, /official accounts on every social media platform/);
   const versions = q.all('SELECT version FROM document_versions WHERE document_id = ?', docId).map((v) => v.version);
   assert.equal(new Set(versions).size, versions.length, 'no version number is listed twice');
-  assert.equal(refreshGeneratedDocuments().updated, 0, 'a second start changes nothing');
+  assert.equal(refreshGeneratedDocuments({ rebuildDrafts: true }).updated, 0, 'a second run changes nothing');
+  assert.equal(refreshGeneratedDocuments().flagged, 0, 'and marks nothing');
 });
 
 test('a published document is marked, not changed, until a revision applies the update', () => {

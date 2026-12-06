@@ -14,6 +14,7 @@
  * translation of the text it replaced.
  */
 
+import { orgNameFor } from './org-name.js';
 import { q, fromJson } from '../db/index.js';
 import { cleanTitles, applyTitlesToText } from '../knowledge/titles.js';
 import {
@@ -62,7 +63,7 @@ function buildPhrases(org) {
   const orgParams = { orgName: org.org_name || 'the Organisation' };
   const add = (en, ar) => {
     if (typeof en !== 'string' || typeof ar !== 'string') return;
-    const to = resolveText(ar.trim(), { orgName: org.org_name || 'المنظمة' });
+    const to = resolveText(ar.trim(), { orgName: orgNameFor(org, 'ar', 'المنظمة') });
     put(en.trim(), to);
     if (en.includes('{{')) put(resolveText(en.trim(), orgParams), to);
   };
@@ -86,7 +87,7 @@ function buildPhrases(org) {
     for (const [name, value] of Object.entries(en.parameters || {})) {
       const arabic = ar.parameters?.[name];
       if (typeof value === 'string' && typeof arabic === 'string' && value !== arabic && !map.has(value)) {
-        map.set(value.trim(), resolveText(arabic.trim(), { orgName: org.org_name || 'المنظمة' }));
+        map.set(value.trim(), resolveText(arabic.trim(), { orgName: orgNameFor(org, 'ar', 'المنظمة') }));
       }
     }
     en.requirements.forEach((req, i) => {
@@ -137,10 +138,11 @@ let cached = { org: null, titles: null, map: null };
  * each pair is also held with them, the Arabic side with its Arabic titles.
  */
 function phrases() {
-  const row = q.get('SELECT org_name, titles FROM org_profile WHERE id = 1');
-  const org = { org_name: row?.org_name || undefined };
+  const row = q.get('SELECT org_name, org_name_ar, titles FROM org_profile WHERE id = 1');
+  const org = { org_name: row?.org_name || undefined, org_name_ar: row?.org_name_ar || undefined };
+  const orgKey = `${org.org_name || ''}|${org.org_name_ar || ''}`;
   const titlesKey = row?.titles || '';
-  if (cached.map && cached.org === org.org_name && cached.titles === titlesKey) return cached.map;
+  if (cached.map && cached.org === orgKey && cached.titles === titlesKey) return cached.map;
   const map = buildPhrases(org);
   const titles = cleanTitles(fromJson(titlesKey, {}));
   if (Object.keys(titles).length) {
@@ -149,7 +151,7 @@ function phrases() {
       if (titledEn !== en && !map.has(titledEn)) map.set(titledEn, applyTitlesToText(ar, titles, 'ar'));
     }
   }
-  cached = { org: org.org_name, titles: titlesKey, map };
+  cached = { org: orgKey, titles: titlesKey, map };
   return cached.map;
 }
 

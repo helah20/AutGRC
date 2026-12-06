@@ -297,7 +297,10 @@ export async function aiReview({ document, sections, engineFindings, userId = nu
     // ones found every requirement missing.
     const own = document.language === 'ar' ? localisedModel(document.domain_key, 'ar') : model;
     const titleOf = new Map((own?.requirements || []).map((r) => [r.key, r.title]));
-    const text = sections.map((s) => htmlToText(s.body)).join('\n').toLowerCase();
+    // The scope lists the areas the domain covers by name, so it would make
+    // every requirement look addressed; coverage is read from the rest.
+    const text = sections.filter((s) => s.section_key !== 'scope' && s.key !== 'scope')
+      .map((s) => htmlToText(s.body)).join('\n').toLowerCase();
     // Letters of any script; \W treats every Arabic letter as a separator.
     const wordsOf = (title) => title.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 4);
     const missing = model.requirements.filter((r) => {

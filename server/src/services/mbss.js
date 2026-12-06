@@ -9,6 +9,7 @@
  * verified (NCA ECC 1-6, 2-3; ISO/IEC 27001 A.8.9; CIS Controls 4).
  */
 
+import { orgNameFor } from './org-name.js';
 import { db, q, nowIso, toJson } from '../db/index.js';
 import { id, padNumber } from '../utils/ids.js';
 import { buildParameterSet, resolveText, arDomainName, domainName } from '../knowledge/index.js';
@@ -34,7 +35,7 @@ const CRITICALITY = {
 
 /** The agreed values a baseline cites, in the document's language, from the Standards that own them. */
 export function mbssParameters(org = {}, language = 'en') {
-  const out = { orgName: org.org_name || (language === 'ar' ? 'المنظمة' : 'the Organisation') };
+  const out = { orgName: orgNameFor(org, language, language === 'ar' ? 'المنظمة' : 'the Organisation') };
   for (const [domain, names] of Object.entries(MBSS_PARAMETER_SOURCES)) {
     const set = buildParameterSet(domain, org, {}, language);
     for (const n of names) if (set[n] !== undefined) out[n] = set[n];

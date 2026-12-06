@@ -6,11 +6,16 @@
  * improves, documents generated earlier would otherwise keep the old text
  * until someone thought to generate them again. This rebuilds them.
  *
- * - A document still being drafted or reviewed (draft, under review, under
- *   revision) is rebuilt in place, automatically, at startup.
- * - A published or approved document is a controlled record: its text never
- *   changes behind its approver's back. It is marked as having an update, and
- *   applying it opens a revision that goes through approval like any other.
+ * - No existing document changes on its own. At startup a document whose
+ *   text would change is marked as having an update; a person applies it,
+ *   one document at a time or all at once from the library.
+ * - Applying it to a draft (draft, under review, under revision) rebuilds the
+ *   draft in place, as a new draft version.
+ * - A published document is a controlled record: applying the update opens a
+ *   revision that goes through approval like any other.
+ * - A deliberate organisation-wide change a person makes and confirms (the
+ *   organisation's job titles) rebuilds drafts straight away, since bringing
+ *   them into line is what was asked for.
  * - A section a person edited or locked is never overwritten.
  *
  * Each rebuild records a version first, so the previous text can be compared
@@ -140,10 +145,11 @@ function markUpdate(doc, meta, available) {
 }
 
 /**
- * Bring every generated document up to date. Drafts are rebuilt; controlled
- * documents are marked. Returns counts for the startup log.
+ * Find the generated documents the current platform would write differently,
+ * and mark them as having an update. With rebuildDrafts, drafts are rebuilt
+ * instead of marked. Returns counts for the startup log.
  */
-export function refreshGeneratedDocuments({ user = null } = {}) {
+export function refreshGeneratedDocuments({ user = null, rebuildDrafts = false } = {}) {
   const revision = contentRevision();
   const org = orgProfile();
   const result = { updated: 0, unchanged: 0, flagged: 0 };
@@ -153,12 +159,12 @@ export function refreshGeneratedDocuments({ user = null } = {}) {
     let rebuilt;
     try { rebuilt = rebuild(doc, org); } catch { continue; }
     if (!rebuilt) continue;
-    if (EDITABLE.has(doc.status)) {
+    if (rebuildDrafts && EDITABLE.has(doc.status)) {
       const changed = apply(doc, rebuilt.built, rebuilt.meta, rebuilt.frameworkCodes, user);
       if (changed) result.updated += 1;
       else { result.unchanged += 1; markUpdate(doc, meta, false); }
-    } else if (CONTROLLED.has(doc.status)) {
-      // Only flag a controlled document whose text would actually change.
+    } else if (EDITABLE.has(doc.status) || CONTROLLED.has(doc.status)) {
+      // Only flag a document whose text would actually change.
       const sections = q.all('SELECT * FROM document_sections WHERE document_id = ?', doc.id);
       const byKey = new Map(sections.map((s) => [s.section_key, s]));
       const differs = rebuilt.built.sections.some((s) => {
