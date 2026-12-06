@@ -5,7 +5,7 @@ import { useFetch } from '../lib/useApi.js';
 import { useAuth } from '../lib/auth.jsx';
 import {
   Card, Loading, ErrorNote, Tabs, StatusBadge, Badge, Empty, Prose, ProvenanceTag,
-  Modal, Drawer, ConfirmDialog, Field, Select, useToast, ScoreRing, DataTable
+  Modal, Drawer, ConfirmDialog, Field, Select, useToast, ScoreRing, DataTable, tipProps, useHint
 } from '../components/ui.jsx';
 import RichTextEditor from '../components/RichTextEditor.jsx';
 import FlowDiagram, { DecisionList } from '../components/FlowDiagram.jsx';
@@ -36,6 +36,7 @@ function classificationLabel(t, value) {
 
 export default function DocumentDetail() {
   const labels = useLabels();
+  const hint = useHint();
   const { t, language, isRtl } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
@@ -366,14 +367,14 @@ export default function DocumentDetail() {
         </div>
         <div className="page-actions">
           <div className="btn-group">
-            <button className="btn" onClick={() => setExportFormat('docx')}><IconDownload />{t('documentDetail.word')}</button>
+            <button className="btn" onClick={() => setExportFormat('docx')} {...tipProps(hint('hints.document.word'))}><IconDownload />{t('documentDetail.word')}</button>
             {data.flow && (
               <button className="btn" onClick={() => exportAs('pptx')}
                 title={t('documentDetail.powerpointHint')}>
                 <IconDownload />{t('documentDetail.powerpoint')}
               </button>
             )}
-            <button className="btn" onClick={() => setExportFormat('pdf')}>PDF</button>
+            <button className="btn" onClick={() => setExportFormat('pdf')} {...tipProps(hint('hints.document.pdf'))}>PDF</button>
             {doc.generation_meta?.kind === 'mbss' && (
               <button className="btn" title={t('mbss.checklist')} onClick={async () => {
                 try { await api.download(`/export/mbss/${id}.xlsx`); } catch (err) { toast.error(t('common.exportFailed'), err.message); }
@@ -381,15 +382,15 @@ export default function DocumentDetail() {
             )}
           </div>
           {can('ai:use') && (
-            <button className="btn" onClick={runReview} disabled={reviewBusy}>
+            <button className="btn" onClick={runReview} disabled={reviewBusy} {...tipProps(hint('hints.document.reviewWithAi'))}>
               {reviewBusy ? <span className="spinner" style={{ width: 13, height: 13 }} /> : <IconSparkles />}
               {t('documentDetail.reviewWithAi')}
             </button>
           )}
-          {can('document:update') && <button className="btn" onClick={() => setPropsOpen(true)}><IconEdit />{t('documentDetail.properties')}</button>}
+          {can('document:update') && <button className="btn" onClick={() => setPropsOpen(true)} {...tipProps(hint('hints.document.properties'))}><IconEdit />{t('documentDetail.properties')}</button>}
           {transitions.filter((tr) => tr.allowed).map((tr) => (
             <button key={tr.to} className={`btn ${tr.to === 'published' || tr.to === 'approved' ? 'btn-primary' : ''}`}
-              onClick={() => setTransitionTarget(tr)}>
+              onClick={() => setTransitionTarget(tr)} {...tipProps(hint(`hints.transition.${tr.to}`))}>
               {tr.to === 'approved' ? <IconCheck /> : null}{tr.to === 'draft' ? t('documentDetailUi.returnToDraft') : transitionLabel(tr)}
             </button>
           ))}
@@ -468,7 +469,7 @@ export default function DocumentDetail() {
             <Link className="btn btn-ghost btn-sm" to={`/documents/${data.bilingual.counterpartId}`}>
               {t('documentDetailUi.openVersion', { language: t(data.bilingual.language === 'ar' ? 'documentDetailUi.languageArabic' : 'documentDetailUi.languageEnglish') })}
             </Link>
-            <label className="checkbox-chip on" style={{ cursor: 'pointer' }}>
+            <label className="checkbox-chip on" style={{ cursor: 'pointer' }} {...tipProps(hint('hints.document.bothLanguages'))}>
               <input type="checkbox" checked={sideBySide}
                 onChange={(e) => {
                   setSideBySide(e.target.checked);

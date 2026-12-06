@@ -803,3 +803,35 @@ a.worklist-title:hover { color: var(--accent); }
 /* Job titles: the organisation's wording beside the platform's. */
 .titles-table td { vertical-align: middle; }
 .titles-table td .input { min-width: 180px; }
+
+/* ------------------------------------------------------------ hover tips --
+   An explanation shown when the pointer rests on a control or it takes
+   keyboard focus (components/ui.jsx: tipProps). Placed above the element,
+   aligned to its start edge, so it reads the right way in either direction. */
+[data-tip] { position: relative; }
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  inset-inline-start: 0;
+  z-index: 60;
+  width: max-content;
+  max-width: 300px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg-raised);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  text-align: start;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+  animation: tip-in 120ms ease-out 250ms both;
+}
+@keyframes tip-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+.has-tip { border-bottom: 1px dotted currentColor; cursor: help; }
