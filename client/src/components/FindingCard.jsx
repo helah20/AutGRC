@@ -1,7 +1,7 @@
 /** Renders a governance finding with its evidence and recommendation. */
 
 import { Link } from 'react-router-dom';
-import { SeverityBadge, Badge, ProvenanceTag } from './ui.jsx';
+import { SeverityBadge, Badge, ProvenanceTag, tipProps, useHint } from './ui.jsx';
 import { titleCase, relativeTime } from '../lib/format.js';
 import { IconCheck, IconX, IconAlert } from './Icons.jsx';
 import { useI18n } from '../i18n/index.jsx';
@@ -37,6 +37,7 @@ const impactKeys = ['completeness', 'ambiguity', 'accountability', 'auditability
 export default function FindingCard({ finding, onStatusChange, canManage, onRaiseAction }) {
   const { t } = useI18n();
   const labels = useLabels();
+  const hint = useHint();
   const evidence = parseEvidence(finding.evidence);
   // Where the finding is fixed, when the check knows it.
   const target = evidence?.target?.documentId ? evidence.target : null;
@@ -48,7 +49,7 @@ export default function FindingCard({ finding, onStatusChange, canManage, onRais
         <span className="finding-title">{finding.title}</span>
         <Badge tone="neutral">{labels.findingCategory(finding.category, titleCase(finding.category))}</Badge>
         {finding.source === 'ai' && <ProvenanceTag provenance="ai_recommendation" />}
-        {finding.status && finding.status !== 'open' && <Badge tone="info">{labels.findingStatus(finding.status, titleCase(finding.status))}</Badge>}
+        {finding.status && finding.status !== 'open' && <Badge tone="info" tip={hint(`hints.finding.${finding.status}`)}>{labels.findingStatus(finding.status, titleCase(finding.status))}</Badge>}
       </div>
 
       {finding.location && <div className="tiny muted mono" style={{ marginTop: 4 }}>{finding.location}</div>}
@@ -56,7 +57,9 @@ export default function FindingCard({ finding, onStatusChange, canManage, onRais
       {/* What kind of correction this is, and what is at stake if it is left. */}
       <div className="tiny" style={{ marginTop: 4 }}>
         <span className="strong">{t('findingsUi.classificationLabel')}</span>{' '}
-        {t(`findingsUi.classification.${classificationOf(finding.severity)}`)}
+        <span className="has-tip" tabIndex={0} {...tipProps(hint(`hints.classification.${classificationOf(finding.severity)}`))}>
+          {t(`findingsUi.classification.${classificationOf(finding.severity)}`)}
+        </span>
         {impactKeys.includes(finding.category) && (
           <>{' · '}<span className="strong">{t('findingsUi.impactLabel')}</span>{' '}{t(`findingsUi.impact.${finding.category}`)}</>
         )}
@@ -123,18 +126,18 @@ export default function FindingCard({ finding, onStatusChange, canManage, onRais
       {canManage && onStatusChange && finding.id && (
         <div className="row-tight" style={{ marginTop: 9, flexWrap: 'wrap' }}>
           {target && (
-            <Link className="btn btn-sm btn-primary" to={fixHref(target)}>
+            <Link className="btn btn-sm btn-primary" to={fixHref(target)} {...tipProps(hint('hints.finding.fix'))}>
               {t(`scorecard.fix_${target.action}`)}{target.reference ? ` · ${target.reference}` : ''}
             </Link>
           )}
           {finding.status !== 'acknowledged' && (
-            <button className="btn btn-sm" onClick={() => onStatusChange(finding, 'acknowledged')}>{t('findingsUi.acknowledge')}</button>
+            <button className="btn btn-sm" onClick={() => onStatusChange(finding, 'acknowledged')} {...tipProps(hint('hints.finding.acknowledged'))}>{t('findingsUi.acknowledge')}</button>
           )}
-          <button className="btn btn-sm" onClick={() => onStatusChange(finding, 'resolved')}><IconCheck width={12} height={12} />{t('findingsUi.resolved')}</button>
-          <button className="btn btn-sm" onClick={() => onStatusChange(finding, 'accepted_risk')}><IconAlert width={12} height={12} />{t('findingsUi.acceptRisk')}</button>
-          <button className="btn btn-ghost btn-sm" onClick={() => onStatusChange(finding, 'false_positive')}><IconX width={12} height={12} />{t('findingsUi.falsePositive')}</button>
+          <button className="btn btn-sm" onClick={() => onStatusChange(finding, 'resolved')} {...tipProps(hint('hints.finding.resolved'))}><IconCheck width={12} height={12} />{t('findingsUi.resolved')}</button>
+          <button className="btn btn-sm" onClick={() => onStatusChange(finding, 'accepted_risk')} {...tipProps(hint('hints.finding.accepted_risk'))}><IconAlert width={12} height={12} />{t('findingsUi.acceptRisk')}</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => onStatusChange(finding, 'false_positive')} {...tipProps(hint('hints.finding.false_positive'))}><IconX width={12} height={12} />{t('findingsUi.falsePositive')}</button>
           {onRaiseAction && (
-            <button className="btn btn-sm" onClick={() => onRaiseAction(finding)}>{t('findingsUi.raiseAction')}</button>
+            <button className="btn btn-sm" onClick={() => onRaiseAction(finding)} {...tipProps(hint('hints.finding.raiseAction'))}>{t('findingsUi.raiseAction')}</button>
           )}
           {finding.created_at && <span className="tiny faint" style={{ marginInlineStart: 'auto' }}>{t('findingsUi.raised', { when: relativeTime(finding.created_at) })}</span>}
         </div>

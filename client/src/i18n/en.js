@@ -2231,6 +2231,53 @@ export default {
     unclassifiedBody: '{list} — these findings are not counted in any criterion above.'
   },
 
+  hints: {
+    finding: {
+      acknowledged: 'You have seen this finding and accept that it is real, but it is not fixed yet. It stays open: it still counts in the dashboard, the score and the reports until it is resolved.',
+      resolved: 'The document has been corrected. The finding is closed and no longer counted. A later review also closes, on its own, any finding that no longer reproduces.',
+      accepted_risk: 'The finding is real but will not be corrected: an authorised person accepts the risk of leaving it. It is closed and no longer counted; record the reason and who accepted it.',
+      false_positive: 'The finding is wrong: the document already meets the requirement or the check misread it. It is closed and not counted.',
+      raiseAction: 'Opens a corrective action with an owner and a due date, for a fix that needs work outside this document.',
+      fix: 'Opens the document at the place this finding is corrected.',
+      open: 'Not yet looked at. Counts in the dashboard, the score and the reports.'
+    },
+    severity: {
+      critical: 'Critical: the document cannot be relied on or approved until this is corrected. Mandatory correction.',
+      high: 'High: a material gap against a requirement or in accountability. Mandatory correction before approval.',
+      medium: 'Medium: weakens the document but does not block it. Recommended enhancement.',
+      low: 'Low: a minor improvement. Optional.',
+      info: 'Information only: nothing to correct.'
+    },
+    classification: {
+      mandatory: 'Critical and High findings: the document should not be approved until they are corrected.',
+      recommended: 'Medium findings: correct them when you can; approval is not blocked.',
+      optional: 'Low and informational findings: improve them at your discretion.'
+    },
+    status: {
+      draft: 'Being written. Can be edited freely; not yet in force.',
+      under_review: 'Sent to the reviewer. Waiting for approval or return to draft.',
+      approved: 'Approved by the approver, not yet published. Publishing puts it in force.',
+      published: 'In force. Read-only: open it for revision to change it; the published text stays in force until the new version is published.',
+      under_revision: 'Being changed after publication. The previous published version stays in force until this one is approved and published.',
+      retired: 'Withdrawn. No longer in force; kept for the record.'
+    },
+    transition: {
+      under_review: 'Send the document to its reviewer. It can no longer be edited until it is approved or returned.',
+      approved: 'Record your approval of this text. The document is then ready to publish.',
+      published: 'Put the approved document in force. It becomes read-only.',
+      under_revision: 'Open the published document for changes. The published version stays in force until the new one is published.',
+      retired: 'Withdraw the document. It is no longer in force but stays on record.',
+      draft: 'Return the document to its author for changes.'
+    },
+    document: {
+      reviewWithAi: 'Checks the document for missing parts, unmeasurable wording, unclear accountability and traceability to requirements, and lists the findings in Quality review.',
+      properties: 'Change the owner, approver, classification and review date.',
+      word: 'Download the document as an editable Word file, in the interface language.',
+      pdf: 'Download the document as a PDF, in the interface language.',
+      bothLanguages: 'Show the Arabic and English texts side by side, section by section.'
+    }
+  },
+
   findingsUi: {
     classificationLabel: 'Correction:',
     classification: { mandatory: 'Mandatory correction', recommended: 'Recommended enhancement', optional: 'Optional improvement' },

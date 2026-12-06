@@ -12,9 +12,27 @@ import { useLabels } from '../i18n/labels.js';
 
 /* ---------------------------------------------------------------- badges -- */
 
-export function Badge({ tone = 'neutral', children, dot = false, title }) {
+/**
+ * Props that show an explanation when the pointer rests on an element or it
+ * takes keyboard focus (styles: [data-tip]). Screen readers get it as a
+ * description. Nothing is added when there is no text.
+ */
+export function tipProps(text) {
+  return text ? { 'data-tip': text, 'aria-description': text } : {};
+}
+
+/** The dictionary text for a key, or nothing when the key has none. */
+export function useHint() {
+  const { t } = useI18n();
+  return (key) => {
+    const text = t(key);
+    return text && text !== key ? text : '';
+  };
+}
+
+export function Badge({ tone = 'neutral', children, dot = false, title, tip }) {
   return (
-    <span className={`badge ${tone}`} title={title}>
+    <span className={`badge ${tone}`} title={title} {...tipProps(tip)} tabIndex={tip ? 0 : undefined}>
       {dot && <span className="badge-dot" />}
       {children}
     </span>
@@ -23,12 +41,14 @@ export function Badge({ tone = 'neutral', children, dot = false, title }) {
 
 export function StatusBadge({ status }) {
   const labels = useLabels();
-  return <Badge tone={STATUS_TONE[status] || 'neutral'} dot>{labels.status(status)}</Badge>;
+  const hint = useHint();
+  return <Badge tone={STATUS_TONE[status] || 'neutral'} dot tip={hint(`hints.status.${status}`)}>{labels.status(status)}</Badge>;
 }
 
 export function SeverityBadge({ severity }) {
   const labels = useLabels();
-  return <Badge tone={SEVERITY_TONE[severity] || 'neutral'}>{labels.rating(severity)}</Badge>;
+  const hint = useHint();
+  return <Badge tone={SEVERITY_TONE[severity] || 'neutral'} tip={hint(`hints.severity.${severity}`)}>{labels.rating(severity)}</Badge>;
 }
 
 export function ProvenanceTag({ provenance }) {
