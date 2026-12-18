@@ -102,10 +102,20 @@ export function domainShort(key) {
  */
 export function resolveText(text, params = {}) {
   if (!text) return '';
-  return String(text).replace(/\{\{(\w+)\}\}/g, (match, key) => {
+  const out = String(text).replace(/\{\{(\w+)\}\}/g, (match, key) => {
     const value = params[key];
     return value === undefined || value === null ? match : String(value);
   });
+  return arabicFrequencyAgreement(out);
+}
+
+// Arabic frequency values are written as adverbs ("سنوياً", "مرة سنوياً على
+// الأقل") so they read naturally after a verb, but a template that puts one
+// after "بتكرار" needs the adjective: "بتكرار سنوي", not "بتكرار سنوياً".
+function arabicFrequencyAgreement(text) {
+  return text
+    .replace(/بتكرار (مرة|مرتين|بعد|عند|كل) /g, '$1 ')
+    .replace(/بتكرار ((?:ربع |نصف )?)(\S+?)ياً/g, 'بتكرار $1$2ي');
 }
 
 export function unresolvedPlaceholders(text) {

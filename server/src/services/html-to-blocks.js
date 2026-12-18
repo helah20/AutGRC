@@ -150,7 +150,7 @@ function parseClauses(html) {
   const re = /<li\b([^>]*)>([\s\S]*?)<\/li\s*>/gi;
   let m;
   while ((m = re.exec(html))) {
-    items.push({ runs: parseRuns(m[2]), level: /\bsubclause\b/.test(m[1]) ? 1 : 0 });
+    items.push({ runs: parseRuns(m[2]), level: /\bsubclause-deep\b/.test(m[1]) ? 2 : /\bsubclause\b/.test(m[1]) ? 1 : 0 });
   }
   return { type: 'list', ordered: false, plain: true, items };
 }

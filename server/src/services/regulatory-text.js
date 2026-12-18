@@ -70,48 +70,88 @@ function expandBelow(catalogue, row) {
 }
 
 /**
- * The regulatory controls under one Policy clause.
+ * The regulatory controls under each clause of one Policy.
  *
- * `used` is shared across the clauses of one Policy: a control several clauses
- * cite is quoted once, under the first of them.
+ * A control is quoted once, beside its subcontrols, so a lead-in ("shall
+ * include at least the following:") is never separated from the items it
+ * introduces. Each control, with the subcontrols beneath it, goes under the
+ * clause that cites it most directly: the clause naming the most of its refs,
+ * the earlier clause on a tie. A clause citing a whole control otherwise
+ * collects controls that belong to another clause's subject.
+ *
+ * Returns one list per requirement. Each item carries `parent`, the ref of the
+ * quoted control it sits under in the same list, if any, so the Policy can
+ * number subcontrols beneath their control (4.2.1.1).
  */
-export function regulatoryClauses(requirement, regulatory, used, language = 'en') {
-  const out = [];
-  for (const [code, refs] of Object.entries(requirement.refs || {})) {
-    const catalogue = regulatory?.[code];
-    if (!catalogue) continue;
-    for (const cited of refs) {
-      for (const row of expand(catalogue, cited)) {
-        const key = `${code} ${row.ref}`;
-        if (used.has(key)) continue;
-        used.add(key);
-        if (row.missing || !row.full) {
-          out.push({ framework: code, ref: row.ref, missing: true });
-          continue;
+export function assignRegulatory(requirements, regulatory, language = 'en') {
+  const lists = requirements.map(() => []);
+  const groups = new Map(); // `${code} ${root}` -> { code, rows: Map(ref -> row), score: Map(i -> n), first }
+  requirements.forEach((requirement, i) => {
+    for (const [code, refs] of Object.entries(requirement.refs || {})) {
+      const catalogue = regulatory?.[code];
+      if (!catalogue) continue;
+      const direct = new Set(refs);
+      for (const cited of refs) {
+        for (const row of expand(catalogue, cited)) {
+          if (row.missing || !row.full) {
+            const key = `${code} ${row.ref}`;
+            if (!groups.has(key)) groups.set(key, { code, rows: new Map([[row.ref, row]]), score: new Map([[i, 1]]), first: i });
+            continue;
+          }
+          const root = rootOf(catalogue, row);
+          const key = `${code} ${root}`;
+          if (!groups.has(key)) groups.set(key, { code, rows: new Map(), score: new Map(), first: i });
+          const g = groups.get(key);
+          g.rows.set(row.ref, row);
+          if (!g.score.has(i)) g.score.set(i, 0);
+          if (direct.has(row.ref)) g.score.set(i, g.score.get(i) + 1);
         }
-        // A control published only in Arabic (CSCC-2:2026, NCNICC-1:2025, the
-        // PDPL) is already the publisher's Arabic text.
-        // Arabic words, not a stray Arabic-Indic digit in an English text
-        // (SAMA-ITGF 3.8 carries one).
-        const inArabic = /[\u0621-\u064A]{2,}/.test(row.statement || '');
-        const arabic = language === 'ar' ? (row.statement_ar || (inArabic ? row.statement : null)) : null;
-        // An English Policy does not quote Arabic mid-document; it names the
-        // control and points to the Arabic edition, where it is quoted.
-        if (language !== 'ar' && inArabic) {
-          out.push({ framework: code, ref: row.ref, arabicOnly: true });
-          continue;
-        }
-        out.push({
-          framework: code,
-          ref: row.ref,
-          text: arabic || row.statement,
-          applicability: row.applicability || null,
-          // An Arabic Policy quoting a control the organisation holds only in
-          // English says so, rather than presenting a translation as the text.
-          englishOnly: language === 'ar' && !arabic
-        });
       }
     }
+  });
+  for (const g of groups.values()) {
+    let owner = g.first;
+    for (const [i, n] of g.score) if (n > (g.score.get(owner) || 0) || (n === g.score.get(owner) && i < owner)) owner = i;
+    const rows = [...g.rows.values()].sort(naturalRef);
+    for (const row of rows) {
+      const item = quote(g.code, row, language);
+      const parent = row.parent_ref || (row.ref.includes('-') ? row.ref.replace(/-[^-]+$/, '') : null);
+      if (parent && g.rows.has(parent)) item.parent = parent;
+      lists[owner].push(item);
+    }
   }
-  return out;
+  return lists;
+}
+
+/** The topmost quoted control above a row: the control a subcontrol belongs to. */
+function rootOf(catalogue, row) {
+  let top = row;
+  for (;;) {
+    const parentRef = top.parent_ref || (top.ref.includes('-') ? top.ref.replace(/-[^-]+$/, '') : null);
+    const parent = parentRef && parentRef !== top.ref ? catalogue.rows.get(parentRef) : null;
+    if (!parent?.full) return top.ref;
+    top = parent;
+  }
+}
+
+function quote(code, row, language) {
+  if (row.missing || !row.full) return { framework: code, ref: row.ref, missing: true };
+  // A control published only in Arabic (CSCC-2:2026, NCNICC-1:2025, the
+  // PDPL) is already the publisher's Arabic text.
+  // Arabic words, not a stray Arabic-Indic digit in an English text
+  // (SAMA-ITGF 3.8 carries one).
+  const inArabic = /[\u0621-\u064A]{2,}/.test(row.statement || '');
+  const arabic = language === 'ar' ? (row.statement_ar || (inArabic ? row.statement : null)) : null;
+  // An English Policy does not quote Arabic mid-document; it names the
+  // control and points to the Arabic edition, where it is quoted.
+  if (language !== 'ar' && inArabic) return { framework: code, ref: row.ref, arabicOnly: true };
+  return {
+    framework: code,
+    ref: row.ref,
+    text: arabic || row.statement,
+    applicability: row.applicability || null,
+    // An Arabic Policy quoting a control the organisation holds only in
+    // English says so, rather than presenting a translation as the text.
+    englishOnly: language === 'ar' && !arabic
+  };
 }

@@ -980,7 +980,7 @@ export function checkTierDesign({ doc, sections }) {
   const add = (sectionKey, partial) => out.push(finding({ ...partial, evidence: fixAt(doc, 'edit_section', { sectionKey }) }));
 
   if (doc.doc_type === 'policy') {
-    const statements = (section('statements')?.body || '').replace(/<li class="subclause">[\s\S]*?<\/li>/g, '');
+    const statements = (section('statements')?.body || '').replace(/<li class="subclause[^"]*">[\s\S]*?<\/li>/g, '');
     const hit = htmlToText(statements).match(MEASURE);
     if (hit) {
       add('statements', {

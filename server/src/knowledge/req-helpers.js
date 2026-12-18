@@ -85,8 +85,19 @@ export function buildProcedure(domainName, seed, requirements) {
 export function splitClauses(text) {
   return String(text || '')
     .split(/(?<=\.)\s+(?=[A-Z{\u0600-\u06FF])/)
-    .map((s) => s.trim())
+    .map((s) => standalone(s.trim()))
     .filter(Boolean);
+}
+
+// An Arabic sentence authored to follow another opens with the conjunction
+// "و" ("ويجب", "وتبقى", "وعند"). Numbered as a clause of its own it no longer
+// follows anything, so the conjunction goes. Only before a verb or particle:
+// "وصول", "وضع", "وفق" and "وثيقة" begin with the letter, not the conjunction;
+// a clause that continued "يجب أن" ("وأن تُبيّن", "وألا تُوضَع") takes it back.
+const CONJUNCTION = /^و(?=(?:ال|ي|ت|عند|حيث|خلال|في\s|لا\s|لن\s|إذا|إن\s|بعد\s|قبل\s|كل\s|على\s|من\s|ما\s|أي\s|هذا|هذه|لكل|ل{{|{{))/;
+function standalone(clause) {
+  // "وأن تُبيّن …" continued a "يجب أن" two sentences back; alone it needs it.
+  return clause.replace(/^و(أن|ألا|ألّا)\s/, 'يجب $1 ').replace(CONJUNCTION, '');
 }
 
 /** Default eight-column RACI role set for domains that do not override it. */

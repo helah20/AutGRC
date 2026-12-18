@@ -59,7 +59,7 @@ function replacePairs(text, pairs, language) {
     : new RegExp(`(?<![A-Za-z])(${alternation})(?![A-Za-z])`, 'g');
   const plain = (s) => s.replace(pattern, (m) => map.get(m) ?? m);
   return String(text)
-    .split(/(<li class="subclause">[\s\S]*?<\/li>)/)
+    .split(/(<li class="subclause[^"]*">[\s\S]*?<\/li>)/)
     .map((part, i) => (i % 2 ? part : part.split(/(<[^>]+>)/).map((x) => (x.startsWith('<') ? x : plain(x))).join('')))
     .join('');
 }
