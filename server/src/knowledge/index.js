@@ -95,6 +95,9 @@ function assemble() {
         // guides that help apply its regulatory controls without being
         // requirements themselves.
         scope: raw.scope || null,
+        // Optional: the technical terms the Policy defines, in the order a
+        // reader meets them.
+        definitions: raw.definitions || [],
         guides: raw.guides || [],
         outsideActors: raw.outsideActors || [],
         // The regulation written for this domain, which a document should cite
@@ -814,6 +817,7 @@ export function localisedModel(domainKey, language = 'en') {
     parameters: { ...model.parameters, ...(arParameters(domainKey) || {}) },
     objectives: arObjectives(domainKey) || model.objectives,
     scope: AR_DOMAINS[domainKey]?.scope || model.scope,
+    definitions: AR_DOMAINS[domainKey]?.definitions || model.definitions,
     name: arDomainName(domainKey) || model.name,
     // The description is rendered inside the generated policy, so it is
     // document content rather than interface chrome.

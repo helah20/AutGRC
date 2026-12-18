@@ -57,10 +57,14 @@ function approvalSource(doc) {
  * as, which the record only gains when someone edits it afterwards.
  */
 function exportVersions(doc) {
+  // The history is read from the same document as the approval record: a
+  // version in another language made after its original was issued would
+  // otherwise list its own 0.1, dated after the 1.0 it is shown as.
+  const source = approvalSource(doc);
   const rows = q.all(
     `SELECT v.version, v.change_note, v.change_type, COALESCE(u.name, v.author_name) AS author_name, v.created_at
        FROM document_versions v LEFT JOIN users u ON u.id = v.author_id
-      WHERE v.document_id = ? ORDER BY v.created_at`, doc.id);
+      WHERE v.document_id = ? ORDER BY v.created_at`, source);
   if (doc.status === 'published' && !rows.some((v) => v.version === doc.version)) {
     const published = q.get(
       "SELECT actor_name, created_at FROM document_approvals WHERE document_id = ? AND action = 'published' ORDER BY created_at DESC LIMIT 1",

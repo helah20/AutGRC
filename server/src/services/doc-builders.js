@@ -11,7 +11,7 @@
  * can always answer "where did this statement come from?".
  */
 
-import { resolveText, domainShort, roleName, roleShort, arParameterLabel } from '../knowledge/index.js';
+import { resolveText, domainShort, roleName, roleShort, arParameterLabel, localisedModel } from '../knowledge/index.js';
 import { h, joinBlocks, escapeHtml } from './html.js';
 import { swimlanes } from './swimlane.js';
 import { translator, arabicTitle } from './doc-strings.js';
@@ -160,6 +160,33 @@ function domainAreas(model, params) {
   return (model.requirements || [])
     .map((r) => resolveText(r.title || '', params).trim())
     .filter((title) => title && !seen.has(title) && seen.add(title));
+}
+
+/**
+ * The technical terms a Policy defines, each with its English name beside the
+ * Arabic one in an Arabic document, so that the term a reader meets in a
+ * quoted control or a vendor report is recognisable.
+ */
+function definitionsBlock(model, params) {
+  const terms = model.definitions || [];
+  if (!terms.length) return '';
+  return joinBlocks(
+    h.heading(4, TP('policy.definitions', 'Definitions')),
+    h.ul(terms.map((d) => `${d.term}${d.en && activeT.isRtl ? ` (${d.en})` : ''}: ${resolveText(d.definition, params)}`))
+  );
+}
+
+/**
+ * The organisation-wide documents a Policy is read with, named as the
+ * platform generates them so that each reference resolves to a document the
+ * organisation can hold: the Governance Policy, the Asset Management Standard
+ * (which carries information classification) and the Incident Management
+ * Procedure. A domain does not list itself.
+ */
+function relatedDocuments(model) {
+  return [['governance', 'Policy'], ['asset_management', 'Standard'], ['incident_management', 'Procedure']]
+    .filter(([key]) => key !== model.key)
+    .map(([key, type]) => docTitle(localisedModel(key, activeT.language) || { name: key }, type));
 }
 
 const conflictClause = () => h.p(TP('scope.conflict', 'Where a requirement in this document conflicts with a legal or regulatory obligation, the legal or regulatory obligation prevails and the conflict shall be recorded as an exception.'));
@@ -388,14 +415,14 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
       section('purpose', 'Purpose',
         joinBlocks(
           h.p(TP('policy.purpose',
-          `This Policy establishes the ${params.orgName} position and mandatory requirements for ${model.name.toLowerCase()}. It defines what must be achieved; the accompanying ${model.name} Standard defines the measurable requirements, and the ${model.name} Procedure defines how they are carried out.`,
+          `This Policy sets the mandatory requirements that govern ${model.name.toLowerCase()} at ${params.orgName}, and the principles against which compliance with them is measured. It states what must be achieved; the ${model.name} Standard sets the measurable requirements, and the ${model.name} Procedure sets the steps for carrying them out.`,
           { org: params.orgName, domain: model.name })),
           h.p(TP('policy.domainCovers',
             `The domain covers: ${/^[A-Z][a-z]/.test(model.description) ? model.description[0].toLowerCase() + model.description.slice(1) : model.description}`,
             { description: model.description }))
         ), P.POLICY, [ref.requirement(model.key, 'domain')]),
 
-      section('scope', 'Scope', scopeBody(model, params, org), P.POLICY, [ref.org('technology_env')]),
+      section('scope', 'Scope', joinBlocks(scopeBody(model, params, org), definitionsBlock(model, params)), P.POLICY, [ref.org('technology_env')]),
 
       section('objectives', 'Objectives',
         joinBlocks(
@@ -503,9 +530,7 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
             docTitle(model, 'Roles and Responsibilities'),
             docTitle(model, 'RACI Matrix'),
             docTitle(model, 'Control Matrix'),
-            TP('references.orgPolicy', 'Cybersecurity Policy (organisation-wide)'),
-            TP('references.classification', 'Information Classification and Handling Standard'),
-            TP('references.incident', 'Cybersecurity Incident Management Procedure')
+            ...relatedDocuments(model)
           ]),
           // The sources themselves, with their type, are in the Compliance
           // table; listing them again here said the same thing twice.
@@ -665,14 +690,18 @@ export function buildStandard({ model, params, frameworkCodes, frameworks }) {
  * Policy are named separately.
  */
 function implementers(model) {
+  // Internal audit is named separately too, as independent assurance. Three
+  // rather than two: a domain whose remediation sits with IT dropped IT from
+  // the list whenever two security roles held more rows.
+  const assurance = new Set(['ciso', 'grc_manager', 'internal_auditor', 'head_internal_audit']);
   const counts = new Map();
   for (const a of model.raciActivities) {
     for (const [code, value] of Object.entries(a.assign)) {
-      if (value === 'R' && code !== 'ciso' && code !== 'grc_manager') counts.set(code, (counts.get(code) || 0) + 1);
+      if (value === 'R' && !assurance.has(code)) counts.set(code, (counts.get(code) || 0) + 1);
     }
   }
   const ranked = [...counts].sort((a, b) => b[1] - a[1]).map(([code]) => code);
-  return ranked.length ? ranked.slice(0, 2) : ['ciso'];
+  return ranked.length ? ranked.slice(0, 3) : ['ciso'];
 }
 
 function defaultResponsible(model, req) {

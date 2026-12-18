@@ -103,6 +103,14 @@ export function assignRegulatory(requirements, regulatory, language = 'en') {
           if (!groups.has(key)) groups.set(key, { code, rows: new Map(), score: new Map(), first: i });
           const g = groups.get(key);
           g.rows.set(row.ref, row);
+          // A subcontrol cited on its own keeps the control that introduces
+          // it ("shall cover at least the following:"), without that control's
+          // other subcontrols: "Patch management" alone is a fragment, and the
+          // malware and clock-synchronisation items beside it in ECC 2-3-3
+          // belong to other policies.
+          for (let up = parentRow(catalogue, row); up?.full; up = parentRow(catalogue, up)) {
+            if (!g.rows.has(up.ref)) g.rows.set(up.ref, up);
+          }
           if (!g.score.has(i)) g.score.set(i, 0);
           if (direct.has(row.ref)) g.score.set(i, g.score.get(i) + 1);
         }
@@ -121,6 +129,11 @@ export function assignRegulatory(requirements, regulatory, language = 'en') {
     }
   }
   return lists;
+}
+
+function parentRow(catalogue, row) {
+  const parentRef = row.parent_ref || (row.ref.includes('-') ? row.ref.replace(/-[^-]+$/, '') : null);
+  return parentRef && parentRef !== row.ref ? catalogue.rows.get(parentRef) : null;
 }
 
 /** The topmost quoted control above a row: the control a subcontrol belongs to. */
