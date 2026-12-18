@@ -32,15 +32,28 @@ const HEADINGS = [
   'Industrial Control Systems Cybersecurity', 'Appendices', 'Appendix'
 ];
 
+// Publications whose numbered items name an algorithm, standard or process
+// without a full stop ("ChaCha20 as in RFC 8439", "Key Generation") and set
+// out the requirements in the sub-items beneath them.
+const UNPUNCTUATED_ITEM_HEADINGS = new Set(['NCA-NCS-2']);
+
 function controls() {
   const out = [];
   for (const code of NCA_OFFICIAL) {
-    for (const [ref, title, , level, , statement] of REQUIREMENTS[code] || []) {
-      if (level >= 3 && statement) out.push({ key: `${code}::${ref}`, ref, title, statement: statement.trim() });
+    const rows = REQUIREMENTS[code] || [];
+    const parents = new Set(rows.map((r) => r[4]));
+    for (const [ref, title, , level, , statement] of rows) {
+      if (level < 3 || !statement) continue;
+      const heading = UNPUNCTUATED_ITEM_HEADINGS.has(code) && parents.has(ref);
+      out.push({ key: `${code}::${ref}`, ref, title, statement: statement.trim(), heading });
     }
   }
   return out;
 }
+
+// A footnote the catalogue appends to a control ("[Footnote: …]") is the
+// publisher's citation, not the end of the control's own sentence.
+const body = (s) => s.replace(/(\s*\[(?:Footnote|حاشية): [^\]]*\])+$/, '');
 
 test('NCA official control text carries no PDF layout residue', async (t) => {
   const list = controls();
@@ -53,7 +66,7 @@ test('NCA official control text carries no PDF layout residue', async (t) => {
 
   await t.test('every control closes a sentence', () => {
     const bad = list
-      .filter((c) => !/[.:;)”"]$/.test(c.statement) && !UNPUNCTUATED_IN_PUBLICATION.has(c.key))
+      .filter((c) => !c.heading && !/[.:;)”"]$/.test(body(c.statement)) && !UNPUNCTUATED_IN_PUBLICATION.has(c.key))
       .map((c) => `${c.key}: …${c.statement.slice(-50)}`);
     assert.deepEqual(bad, [], 'controls cut off at a page or column break');
   });
@@ -84,7 +97,7 @@ test('NCA official control text carries no PDF layout residue', async (t) => {
   await t.test('no words run together', () => {
     // Joins seen in text extracted from the publications.
     const glued = /\b\w+(?:using|upon)\w*\b|[a-z]{3,}and\s+regulatory|[a-z]\(|\b(?:are|or|returning)(?:verified|upon|data)\b/;
-    const bad = list.filter((c) => glued.test(c.statement.replace(/\b(?:causing|focusing|refusing|amusing)\b/g, ''))).map((c) => `${c.key}: ${c.statement.match(glued)[0]}`);
+    const bad = list.filter((c) => glued.test(c.statement.replace(/\b(?:causing|focusing|refusing|amusing)\b/g, '').replace(/\blen\(n\)/g, ''))).map((c) => `${c.key}: ${c.statement.match(glued)[0]}`);
     assert.deepEqual(bad, []);
   });
 

@@ -22,6 +22,7 @@ import { SOC2_TSC } from './catalogue/soc2-tsc.js';
 import { PDPL_ARTICLES } from './catalogue/sdaia-pdpl.js';
 import { HIPAA_SECURITY_RULE } from './catalogue/hipaa-security-rule.js';
 import { NCA_NCS_2020 } from './catalogue/nca-ncs-2020.js';
+import { NCA_NCS_2026 } from './catalogue/nca-ncs-2026.js';
 import { SAMA_CSF_TEXT } from './catalogue/sama-csf-text.js';
 import { SAMA_ITGF } from './catalogue/sama-itgf.js';
 import { SAMA_BCM } from './catalogue/sama-bcm.js';
@@ -340,11 +341,29 @@ export const FRAMEWORKS = [
     jurisdiction: "Saudi Arabia",
     isMandatory: 1,
     description:
-      "The accepted cryptographic algorithms, schemes, protocols, certificate parameters and key lifecycle requirements for national entities, at MODERATE and ADVANCED levels. ECC 2-8 and the other NCA controls refer to it.",
+      "The accepted cryptographic algorithms, schemes, protocols, certificate parameters and key lifecycle requirements for national entities, at MODERATE and ADVANCED levels. Superseded by NCS-2:2026 (NCA-NCS-2); kept so assessments made against this edition stay readable.",
     publishedControls: 30,
     controlLevels: [2, 3],
     officialText: true,
     provenance: 'regulatory_requirement'
+  },
+  {
+    code: 'NCA-NCS-2',
+    name: "NCA National Cryptographic Standards (NCS-2:2026)",
+    publisher: "National Cybersecurity Authority (Saudi Arabia)",
+    version: "NCS-2:2026",
+    kind: "standard",
+    jurisdiction: "Saudi Arabia",
+    isMandatory: 1,
+    description:
+      "The accepted cryptographic primitives, post-quantum and hybrid schemes, protocols, PKI and certificate parameters, key lifecycle management, random number generation and quantum key distribution requirements for national entities, at MODERATE and ADVANCED levels. ECC 2-8 and the other NCA controls refer to it. Supersedes NCS-1:2020.",
+    publishedControls: 305,
+    controlLevels: [3, 4],
+    officialText: true,
+    provenance: 'regulatory_requirement',
+    // Edition chain, applied when the edition is first added to an installation.
+    supersedes: 'NCA-NCS',
+    publishedOn: '2026-12-13'
   },
   {
     code: 'SAMA-ITGF',
@@ -997,6 +1016,7 @@ export const REQUIREMENTS = {
   'SDAIA-PDPL': [...PDPL_ARTICLES],
   'HIPAA-SECURITY': [...HIPAA_SECURITY_RULE],
   'NCA-NCS': [...NCA_NCS_2020],
+  'NCA-NCS-2': [...NCA_NCS_2026],
   'SAMA-ITGF': [...SAMA_ITGF],
   'SAMA-BCM': [...SAMA_BCM],
   'PCI-DSS': [...PCI_DSS_4],
