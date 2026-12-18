@@ -56,7 +56,7 @@ export const AR_REQUIREMENT_TITLES = {
   'Cybersecurity Event Logs and Monitoring Management': 'إدارة سجلات الأحداث ومراقبة الأمن السيبراني',
   'Cybersecurity Events Logs and Monitoring Management': 'إدارة سجلات الأحداث ومراقبة الأمن السيبراني',
   'Cybersecurity Incident and Threat Management': 'إدارة حوادث وتهديدات الأمن السيبراني',
-  'Web Application Security': 'أمن تطبيقات الويب',
+  'Web Application Security': 'حماية تطبيقات الويب',
   'Cybersecurity Resilience': 'صمود الأمن السيبراني',
   'Cybersecurity Resilience Aspects of Business Continuity Management': 'جوانب صمود الأمن السيبراني في إدارة استمرارية الأعمال',
   'Third-Party and Cloud Computing Cybersecurity': 'الأمن السيبراني المتعلق بالأطراف الخارجية والحوسبة السحابية',

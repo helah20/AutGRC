@@ -2,7 +2,8 @@
  * NCA Organizations' Social Media Accounts Cybersecurity Controls,
  * OSMACC-1:2021: every main control (15) and subcontrol (38), with the
  * publication's own English wording. Spelling slips in the publication
- * ("infromation", "Requirments") are corrected; nothing else is changed.
+ * ("infromation", "repeate", "activiation", "activiate", "associcated",
+ * "Requirments") are corrected; nothing else is changed.
  *
  * Source: https://nca.gov.sa/osmacc-en.pdf (National Cybersecurity Authority,
  * document classification: Open). The Arabic text is the binding version.
@@ -64,5 +65,5 @@ export const OSMACC_2021_CONTROLS = [
   ["3-1-2", "In addition to the subcontrols within control 4-1-2 in ECC, cybersecurity requirements for use of social media management, automated monitoring or brand protection services in the organization…", "social_media_security", 3, "3-1", "In addition to the subcontrols within control 4-1-2 in ECC, cybersecurity requirements for use of social media management, automated monitoring or brand protection services in the organization must include at least the following:"],
   ["3-1-2-1", "Non-disclosure clauses and secure removal of organization’s data by the third-party upon service termination.", "social_media_security", 4, "3-1-2", "Non-disclosure clauses and secure removal of organization’s data by the third-party upon service termination."],
   ["3-1-2-2", "Communication procedures to report vulnerabilities and cyber incidents.", "social_media_security", 4, "3-1-2", "Communication procedures to report vulnerabilities and cyber incidents."],
-  ["3-1-2-3", "Requirements for the third-party to comply with cybersecurity requirements and policies to protect organizations’ social media accounts, and related laws and regulation. Appendices Appendix (A):…", "social_media_security", 4, "3-1-2", "Requirements for the third-party to comply with cybersecurity requirements and policies to protect organizations’ social media accounts, and related laws and regulation. Appendices Appendix (A): The relationship with the Essential Cybersecurity Controls The Organizations’ Social Media Accounts Cybersecurity Controls is an extension to the Essential Cybersecurity Controls (ECC1: 2018) as shown in figures (4) and (5), through the following: • (12) subdomains, to which cybersecurity controls have been added for organizations’ social media accounts • (17) subdomains, to which no additional cybersecurity controls have been added for organizations’ social media accounts"]
+  ["3-1-2-3", "Requirements for the third-party to comply with cybersecurity requirements and policies to protect organizations’ social media accounts, and related laws and regulation.", "social_media_security", 4, "3-1-2", "Requirements for the third-party to comply with cybersecurity requirements and policies to protect organizations’ social media accounts, and related laws and regulation."]
 ];
