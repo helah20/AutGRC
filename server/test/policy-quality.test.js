@@ -218,3 +218,19 @@ test('a quoted control that introduces subcontrols numbers them beneath it, unde
   assert.ok(contracts);
   assert.ok(number('4-1-1').startsWith(`${contracts[1]}.`));
 });
+
+test('every Arabic standard clause reads on its own, and frequencies agree with "بتكرار"', async () => {
+  const { DOMAIN_MODELS } = await import('../src/knowledge/index.js');
+  for (const domainKey of Object.keys(DOMAIN_MODELS)) {
+    const [doc] = previewPackage({ domainKey, docTypes: ['standard'], frameworkCodes: ['NCA-ECC', 'ISO-27001'], org, language: 'ar' }).documents;
+    const html = doc.sections.map((s) => s.body).join('\n');
+    // A clause split out of a paragraph keeps no leading conjunction: "وتُراجَع
+    // …" alone continues a sentence the reader cannot see.
+    const clauses = [...html.matchAll(/<span class="clause-ref">3\.\d+\.\d+<\/span>\s*([^<]{0,40})/g)].map((m) => m[1]);
+    assert.ok(clauses.length, `${domainKey}: the standard has numbered clauses`);
+    for (const c of clauses) {
+      assert.ok(!/^و(?:ال|ي|ت|أن\s|ألا)/.test(c), `${domainKey}: clause starts with a conjunction: ${c}`);
+    }
+    assert.ok(!/بتكرار (?:ربع |نصف )?\S+ياً/.test(html), `${domainKey}: "بتكرار" followed by an adverb`);
+  }
+});

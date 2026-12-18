@@ -390,7 +390,9 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
           h.p(TP('policy.purpose',
           `This Policy establishes the ${params.orgName} position and mandatory requirements for ${model.name.toLowerCase()}. It defines what must be achieved; the accompanying ${model.name} Standard defines the measurable requirements, and the ${model.name} Procedure defines how they are carried out.`,
           { org: params.orgName, domain: model.name })),
-          h.p(model.description)
+          h.p(TP('policy.domainCovers',
+            `The domain covers: ${/^[A-Z][a-z]/.test(model.description) ? model.description[0].toLowerCase() + model.description.slice(1) : model.description}`,
+            { description: model.description }))
         ), P.POLICY, [ref.requirement(model.key, 'domain')]),
 
       section('scope', 'Scope', scopeBody(model, params, org), P.POLICY, [ref.org('technology_env')]),
