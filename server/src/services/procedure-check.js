@@ -192,5 +192,8 @@ export function outdatedNcaEditions(text) {
   if (/CCC\s*[-–]?\s*1\s*:\s*2020|(ضوابط الأمن السيبراني للحوسبة السحابية)[^.\n]{0,40}2020/i.test(text)) {
     out.push('References CCC-1:2020; the current edition is CCC-2:2024.');
   }
+  if (/NCS\s*[-–]?\s*1\s*:\s*2020|(المعايير الوطنية للتشفير)[^.\n]{0,40}2020/i.test(text)) {
+    out.push('References NCS-1:2020; the current edition is NCS-2:2026, which requires post-quantum algorithms in hybrid schemes and no longer accepts some NCS-1 parameters, such as the NIST P-256 curve.');
+  }
   return out;
 }

@@ -188,6 +188,14 @@ export function seedFrameworks() {
           fwId, f.code, f.name, f.publisher, f.version, f.kind, f.jurisdiction,
           f.description, SOURCE_NOTE, f.isMandatory ? 1 : 0, at
         );
+        // A new edition of a framework already held: the earlier one is
+        // marked superseded, not removed, so assessments made against it stay
+        // readable and it is no longer quoted as the text in force.
+        const previous = f.supersedes && q.get('SELECT id FROM frameworks WHERE code = ?', f.supersedes);
+        if (previous || f.publishedOn) {
+          q.run('UPDATE frameworks SET supersedes_id = ?, published_on = ? WHERE id = ?', previous?.id || null, f.publishedOn || null, fwId);
+        }
+        if (previous) q.run("UPDATE frameworks SET edition_status = 'superseded' WHERE id = ?", previous.id);
       }
       byCode[f.code] = fwId;
 

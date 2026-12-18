@@ -93,6 +93,8 @@ test('clause references keep their digit order in right-to-left Word output', ()
 test('superseded NCA editions are named', () => {
   assert.equal(outdatedNcaEditions('aligned to ECC-1:2018').length, 1);
   assert.equal(outdatedNcaEditions('aligned to CCC-1:2020').length, 1);
+  assert.equal(outdatedNcaEditions('aligned to NCS-1:2020').length, 1);
+  assert.deepEqual(outdatedNcaEditions('aligned to NCS-2:2026'), []);
   assert.deepEqual(outdatedNcaEditions('aligned to ECC-2:2024'), []);
 });
 
