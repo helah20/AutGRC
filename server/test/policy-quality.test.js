@@ -197,3 +197,24 @@ test('the quality engine holds a Standard and a Procedure to the reviewer\'s rul
       `a generated ${d.docType} passes the rules it is held to`);
   }
 });
+
+test('a quoted control that introduces subcontrols numbers them beneath it, under the clause that cites it most directly', () => {
+  const doc = previewPackage({ domainKey: 'third_party', docTypes: ['policy'], frameworkCodes: ['NCA-ECC'], org, language: 'en' }).documents[0];
+  const body = doc.sections.find((s) => s.key === 'statements').body;
+  const number = (ref) => {
+    const m = body.match(new RegExp(`<span class="clause-ref">([\\d.]+)</span>(?:(?!<li).)*?\\[NCA-ECC ${ref}\\]`, 's'));
+    assert.ok(m, `NCA-ECC ${ref} is quoted`);
+    return m[1];
+  };
+  const lead = number('4-1-2');
+  assert.match(lead, /^4\.\d+\.\d+$/);
+  for (const sub of ['4-1-2-1', '4-1-2-2', '4-1-2-3']) {
+    assert.ok(number(sub).startsWith(`${lead}.`), `${sub} sits beneath 4-1-2 (${lead})`);
+  }
+  assert.match(body, /class="subclause subclause-deep"/);
+  // ECC 4-1-1 is about contract requirements: it is quoted under the contract
+  // clause, not under supplier classification.
+  const contracts = doc.sections.find((s) => s.key === 'statements').body.match(/<span class="clause-ref">(4\.\d+)<\/span> <strong>Contractual security requirements/);
+  assert.ok(contracts);
+  assert.ok(number('4-1-1').startsWith(`${contracts[1]}.`));
+});

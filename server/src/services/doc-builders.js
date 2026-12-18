@@ -16,7 +16,7 @@ import { h, joinBlocks, escapeHtml } from './html.js';
 import { swimlanes } from './swimlane.js';
 import { translator, arabicTitle } from './doc-strings.js';
 import { AR_FRAMEWORKS } from '../knowledge/ar/ar-frameworks.js';
-import { regulatoryClauses } from './regulatory-text.js';
+import { assignRegulatory } from './regulatory-text.js';
 import { evaluateApplicability } from './applicability.js';
 
 const P = {
@@ -292,12 +292,12 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
   const reqs = model.requirements;
   // Each clause carries, beneath it, the regulatory controls it cites in the
   // publisher's full wording (services/regulatory-text.js).
-  const used = new Set();
+  const assigned = assignRegulatory(reqs, regulatory, activeT.language);
   const clauses = reqs.map((r, i) => ({
     ref: `${POLICY_STATEMENTS_SECTION}.${i + 1}`,
     text: resolveText(r.policy, params),
     req: r,
-    regulatory: regulatoryClauses(r, regulatory, used, activeT.language)
+    regulatory: assigned[i]
   }));
   const quotedAll = clauses.flatMap((c) => c.regulatory.filter((x) => !x.missing && !x.arabicOnly && !otherCloudRole(x, org)));
   const quoted = quotedAll.filter((x) => !x.englishOnly);
@@ -314,9 +314,21 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
       // A control whose Arabic text is not held is cited in the bracket after
       // the statement and listed once in the note below the statements; a
       // line under every clause saying so only repeated the note.
-      const subs = c.regulatory.filter((x) => !x.missing && !x.arabicOnly && !x.englishOnly && !otherCloudRole(x, org)).map((x, j) => {
+      // A subcontrol is numbered beneath the control that introduces it
+      // (4.2.1.1), so the control's lead-in reads into its own items.
+      const shown = c.regulatory.filter((x) => !x.missing && !x.arabicOnly && !x.englishOnly && !otherCloudRole(x, org));
+      const numbers = new Map();
+      const counters = new Map();
+      const subs = shown.map((x) => {
+        const parentKey = x.parent && numbers.has(`${x.framework} ${x.parent}`) ? `${x.framework} ${x.parent}` : null;
+        const base = parentKey ? numbers.get(parentKey) : c.ref;
+        const n = (counters.get(base) || 0) + 1;
+        counters.set(base, n);
+        const number = `${base}.${n}`;
+        numbers.set(`${x.framework} ${x.ref}`, number);
+        const depth = number.split('.').length - c.ref.split('.').length;
         const scope = applicabilityNote(x.applicability, org);
-        return `<li class="subclause"><span class="clause-ref">${escapeHtml(`${c.ref}.${j + 1}`)}</span> `
+        return `<li class="${depth > 1 ? 'subclause subclause-deep' : 'subclause'}"><span class="clause-ref">${escapeHtml(number)}</span> `
           + `${escapeHtml(x.text)}${scope ? ` <em class="clause-scope">(${escapeHtml(scope)})</em>` : ''} <span class="clause-source">[${escapeHtml(`${x.framework} ${x.ref}`)}]</span></li>`;
       });
       return own + subs.join('');
@@ -394,7 +406,7 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
         joinBlocks(
           h.p(TP('policy.statementsLead', 'The following statements are mandatory. The bracketed reference after each statement identifies the authoritative source requirement it addresses.')),
           quoted.length
-            ? h.p(TP('policy.regulatoryLead', 'Beneath each statement, the legislative and regulatory controls it implements are set out in full, in the publisher\'s own words, and are mandatory as written.'))
+            ? h.p(TP('policy.regulatoryLead', `Beneath each statement, the legislative and regulatory controls it implements are set out in full, in the publisher's own words, and are mandatory as written; a subcontrol is numbered beneath the control that introduces it. Where a quoted control refers to "the organization", it means ${params.orgName}.`, { org: params.orgName }))
             : '',
           statementsBody,
           ...regulatoryNotes
