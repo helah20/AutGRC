@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import PDFDocument from 'pdfkit';
 import { htmlToBlocks, runsToText } from './html-to-blocks.js';
 import { exportHeading } from './export-layout.js';
-import { lastReviewed, authorLabel, FURNITURE, CLASSIFICATION_AR, CLASSIFICATION_LABEL, controlRoles } from './export-docx.js';
+import { lastReviewed, authorLabel, FURNITURE, CLASSIFICATION_AR, CLASSIFICATION_LABEL, controlRoles, approvalRows } from './export-docx.js';
 import { bidiRuns, visualOrder, mirrorBrackets, paragraphDirection } from './bidi.js';
 import { currentBrand, fitWithin } from './brand.js';
 import { arDomainName } from '../knowledge/index.js';
@@ -254,11 +254,7 @@ export function buildPdf(data) {
   if (layout.approvals) {
   sectionTitle(L.approval);
   dataTable([L.action, L.name, L.role, L.date],
-    approvals.length
-      ? approvals.map((a) => [L.actionLabel?.[a.action] || a.action, a.actor_name || '—', a.actor_role || '—', (a.created_at || '').slice(0, 10)])
-      : [[L.prepared, owner?.name || '—', owner?.job_title || L.documentOwner, (doc.created_at || '').slice(0, 10)],
-         [L.reviewed, '', '', ''],
-         [L.approved, approver?.name || '', approver?.job_title || L.approverRole, '']],
+    approvalRows({ doc, approvals, owner, approver, L }),
     [0.18, 0.28, 0.34, 0.2]);
   pdf.moveDown(1);
   }

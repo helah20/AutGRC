@@ -49,6 +49,24 @@ const STATUS_LABEL = {
  * is its custodian, and the Cybersecurity Steering Committee approves it. Other
  * documents show the people recorded against them.
  */
+/**
+ * The approval table's rows. A Policy is approved by the Cybersecurity
+ * Steering Committee, which the document control table names, so its
+ * approval and publication rows name the committee as the role, with the
+ * signatory's own title beside it: the two tables then name one authority.
+ */
+export function approvalRows({ doc, approvals, owner, approver, L, titleWord = (w) => w }) {
+  const committeeRole = (a) => (doc.doc_type === 'policy' && (a.action === 'approved' || a.action === 'published')
+    ? (a.actor_role && a.actor_role !== L.committee ? `${L.committee} (${a.actor_role})` : L.committee)
+    : (a.actor_role || '—'));
+  if (approvals.length) {
+    return approvals.map((a) => [(L.actionLabel && L.actionLabel[a.action]) || titleWord(a.action), a.actor_name || '—', committeeRole(a), (a.created_at || '').slice(0, 10)]);
+  }
+  return [[L.prepared, owner?.name || '—', owner?.job_title || L.documentOwner, (doc.created_at || '').slice(0, 10)],
+    [L.reviewed, '', '', ''],
+    [L.approved, approver?.name || '', doc.doc_type === 'policy' ? L.committee : (approver?.job_title || L.approverRole), '']];
+}
+
 export function controlRoles({ doc, owner, approver, L, lang, sep }) {
   const person = (u) => (u?.name ? `${u.name}${u.job_title ? `${sep}${u.job_title}` : ''}` : L.notAssigned);
   if (doc.doc_type === 'policy') {
@@ -489,11 +507,7 @@ export async function buildDocx(data) {
     new Paragraph({ heading: HeadingLevel.HEADING_1, spacing: { after: 200 }, children: [new TextRun({ text: L.approval, color: BRAND, rightToLeft: rtl })] }),
     gridTable(
       [[[{ text: L.action }], [{ text: L.name }], [{ text: L.role }], [{ text: L.date }]]],
-      approvals.length
-        ? approvals.map((a) => [(L.actionLabel && L.actionLabel[a.action]) || titleWord(a.action), a.actor_name || '—', a.actor_role || '—', (a.created_at || '').slice(0, 10)])
-        : [[L.prepared, owner?.name || '—', owner?.job_title || L.documentOwner, (doc.created_at || '').slice(0, 10)],
-           [L.reviewed, '', '', ''],
-           [L.approved, approver?.name || '', approver?.job_title || L.approverRole, '']]
+      approvalRows({ doc, approvals, owner, approver, L, titleWord })
     ),
     new Paragraph({ spacing: { after: 300 }, children: [] })] : []),
 

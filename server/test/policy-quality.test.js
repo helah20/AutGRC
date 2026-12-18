@@ -61,7 +61,7 @@ test('the policy states the account requirements a reviewer looks for', () => {
 test('each clause cites the OSMACC controls it implements, in the publisher\'s words', () => {
   const statements = policy(adopted).sections.find((s) => s.key === 'statements').body;
   assert.match(statements, /NCA-OSMACC 2-2-1-5/);
-  assert.match(statements, /class="subclause"><span class="clause-ref">[\d.]+<\/span> Using multi-factor authentication for organization’s social media accounts logins\./);
+  assert.match(statements, /class="subclause[^"]*"><span class="clause-ref">[\d.]+<\/span> Using multi-factor authentication for organization’s social media accounts logins\./);
 });
 
 test('a framework the policy never cites is not listed as a compliance source', () => {
@@ -233,4 +233,21 @@ test('every Arabic standard clause reads on its own, and frequencies agree with 
     }
     assert.ok(!/بتكرار (?:ربع |نصف )?\S+ياً/.test(html), `${domainKey}: "بتكرار" followed by an adverb`);
   }
+});
+
+test('the Vulnerability Management Policy defines its terms and quotes only the patch item of ECC 2-3-3', () => {
+  const [doc] = previewPackage({ domainKey: 'vulnerability_management', docTypes: ['policy'], frameworkCodes: ['NCA-ECC', 'ISO-27001'], org, language: 'ar' }).documents;
+  const scope = doc.sections.find((s) => s.key === 'scope').body;
+  assert.match(scope, /التعريفات/);
+  assert.match(scope, /نظام تقييم الثغرات الشائع \(CVSS\)/);
+  const statements = doc.sections.find((s) => s.key === 'statements').body;
+  // The lead-in is kept with the one subcontrol cited; malware protection,
+  // removable media and clock synchronisation belong to other policies.
+  assert.match(statements, /NCA-ECC 2-3-3-3/);
+  assert.match(statements, /\[NCA-ECC 2-3-3\]/);
+  assert.doesNotMatch(statements, /NCA-ECC 2-3-3-[124]\b/);
+  const purpose = doc.sections.find((s) => s.key === 'purpose').body;
+  assert.doesNotMatch(purpose, /موقف/);
+  const references = doc.sections.find((s) => s.key === 'references').body;
+  assert.match(references, /إجراء إدارة الحوادث/);
 });
