@@ -256,6 +256,7 @@ const AR_PARAMETER_TOPICS = {
   externalScanFrequency: ['فحص', 'خارجي'],
   authenticatedScanFrequency: ['فحص', 'مصادق'],
   // penetration testing and patching
+  criticalPentestFrequency: ['اختراق', 'حساس'],
   pentestReportSla: ['تقرير', 'اختراق'],
   pentestTesterRotation: ['مختبر', 'تغيير'],
   patchCycle: ['دور', 'تحديث'],

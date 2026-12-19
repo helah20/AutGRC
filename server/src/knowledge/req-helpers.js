@@ -94,7 +94,7 @@ export function splitClauses(text) {
 // follows anything, so the conjunction goes. Only before a verb or particle:
 // "وصول", "وضع", "وفق" and "وثيقة" begin with the letter, not the conjunction;
 // a clause that continued "يجب أن" ("وأن تُبيّن", "وألا تُوضَع") takes it back.
-const CONJUNCTION = /^و(?=(?:ال|ي|ت|عند|حيث|خلال|في\s|لا\s|لن\s|إذا|إن\s|بعد\s|قبل\s|كل\s|على\s|من\s|ما\s|أي\s|هذا|هذه|لكل|ل{{|{{))/;
+const CONJUNCTION = /^و(?=(?:ال|ي|ت|عند|حيث|متى|بصفة|إلى\s|خلال|في\s|لا\s|لن\s|إذا|إن\s|بعد\s|قبل\s|كل\s|على\s|من\s|ما\s|أي\s|هذا|هذه|لكل|ل{{|{{))/;
 function standalone(clause) {
   // "وأن تُبيّن …" continued a "يجب أن" two sentences back; alone it needs it.
   return clause.replace(/^و(أن|ألا|ألّا)\s/, 'يجب $1 ').replace(CONJUNCTION, '');
