@@ -266,7 +266,7 @@ export const ROLE_LIBRARY = [
       'Escalate actively exploited vulnerabilities to Executive Management where not addressed in the emergency window.',
       'Escalate evidence of exploitation to the Incident Management process immediately.'
     ],
-    domains: ['vulnerability_management', 'change_management']
+    domains: ['vulnerability_management', 'penetration_testing', 'patch_management', 'change_management']
   },
   {
     code: 'iam_specialist', name: 'IAM Specialist', shortName: 'IAM Specialist', category: 'Operations',
@@ -383,7 +383,7 @@ export const ROLE_LIBRARY = [
     activities: ['Review and approve access requests.', 'Participate in change advisory review for the system.', 'Execute or coordinate remediation of findings.', 'Support recovery testing on the defined cycle.'],
     approvals: ['Access to the owned system.', 'Changes to the owned system.', 'Restoration of the system to service after incident or recovery.'],
     escalations: ['Escalate vulnerabilities that cannot be remediated within the service level for formal exception.', 'Escalate control implementation that is not technically feasible to the Security Architect.', 'Escalate suspected compromise immediately to the Incident Management process.'],
-    domains: ['vulnerability_management', 'change_management', 'disaster_recovery', 'iam']
+    domains: ['vulnerability_management', 'penetration_testing', 'patch_management', 'change_management', 'disaster_recovery', 'iam']
   },
   {
     code: 'business_owner', name: 'Business Owner', shortName: 'Business Owner', category: 'Business',
@@ -468,7 +468,7 @@ export const ROLE_LIBRARY = [
     activities: ['Chair the change advisory board.', 'Deploy patches within the applicable service levels.', 'Monitor security tooling health and availability.', 'Execute recovery testing on the defined cycle.'],
     approvals: ['Standard and normal changes at the change advisory board.', 'Emergency change authorisation.', 'Technical implementation approach for approved controls.'],
     escalations: ['Escalate controls that cannot be implemented as specified to the Security Architect and CISO.', 'Escalate degraded security tooling as an operational incident.', 'Escalate repeated backup failures to the System Owner and Cybersecurity GRC Manager.'],
-    domains: ['change_management', 'endpoint_security', 'database_security', 'network_security', 'email_security', 'backup_recovery']
+    domains: ['change_management', 'patch_management', 'endpoint_security', 'database_security', 'network_security', 'email_security', 'backup_recovery']
   },
   {
     code: 'internal_auditor', name: 'Internal Auditor', shortName: 'Internal Audit', category: 'Assurance',

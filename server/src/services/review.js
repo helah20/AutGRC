@@ -255,6 +255,11 @@ const AR_PARAMETER_TOPICS = {
   internalScanFrequency: ['فحص', 'داخلي'],
   externalScanFrequency: ['فحص', 'خارجي'],
   authenticatedScanFrequency: ['فحص', 'مصادق'],
+  // penetration testing and patching
+  pentestReportSla: ['تقرير', 'اختراق'],
+  pentestTesterRotation: ['مختبر', 'تغيير'],
+  patchCycle: ['دور', 'تحديث'],
+  patchAssessmentSla: ['تقييم', 'انطباق'],
   // incidents
   regulatoryNotificationSla: ['شعار', 'تنظيمي'],
   lessonsLearnedSla: ['راجع', 'بعد الحادث'],

@@ -422,6 +422,11 @@ export const AR_PARAMETER_LABELS = {
   authenticatedScanFrequency: 'تكرار الفحص المُصادَق',
   scanCoverageTarget: 'مستهدف تغطية الفحص',
   pentestFrequency: 'تكرار اختبار الاختراق',
+  pentestReportSla: 'مهلة تسليم تقرير اختبار الاختراق',
+  pentestTesterRotation: 'تغيير المختبِرين',
+  patchCycle: 'دورة التحديثات الأمنية',
+  patchAssessmentSla: 'مهلة تقييم التحديثات الأمنية',
+  patchComplianceTarget: 'مستهدف الالتزام بالتحديثات',
   // physical security
   visitorEscortRequirement: 'متطلب مرافقة الزوار',
   cctvRetention: 'مدة الاحتفاظ بتسجيلات المراقبة المرئية',
