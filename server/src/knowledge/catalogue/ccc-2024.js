@@ -11,6 +11,8 @@
  *
  * Row: [ref, title, domainKey, level, parentRef, statement]
  * Domains (level 1) and subdomains (level 2) are in frameworks.js.
+ * Official Arabic text ({"ar": ...}) is held for controls 2-10-P-1, checked
+ * against the page images of the Arabic CCC-2:2024 publication on https://nca.gov.sa/ar/regulatory-documents/controls-list/ccc/; other rows have none yet.
  */
 
 export const CCC_2024_CONTROLS = [
@@ -121,8 +123,8 @@ export const CCC_2024_CONTROLS = [
   ["2-9-T-1","In addition to subcontrols in the ECC control 2-10-3, the CST shall cover the following additional subcontrols for cybersecurity requirements for vulnerability management requirements, as a minimum:","vulnerability_management",3,"2-9","In addition to subcontrols in the ECC control 2-10-3, the CST shall cover the following additional subcontrols for cybersecurity requirements for vulnerability management requirements, as a minimum:"],
   ["2-9-T-1-1","Assessing and remediating vulnerabilities cloud services and at least once every three months.","vulnerability_management",4,"2-9-T-1","Assessing and remediating vulnerabilities cloud services and at least once every three months."],
   ["2-9-T-1-2","Management of CSP-notified vulnerabilities safeguards in place.","vulnerability_management",4,"2-9-T-1","Management of CSP-notified vulnerabilities safeguards in place."],
-  ["2-10-P-1","In addition to subcontrols in the ECC control 2-11-3, the CSP shall cover the following additional subcontrols for cybersecurity requirements for penetration testing, as a minimum:","penetration_testing",3,"2-10","In addition to subcontrols in the ECC control 2-11-3, the CSP shall cover the following additional subcontrols for cybersecurity requirements for penetration testing, as a minimum:"],
-  ["2-10-P-1-1","Scope of penetration tests must cover Cloud Technology Stack and must be conducted at least once every six months.","penetration_testing",4,"2-10-P-1","Scope of penetration tests must cover Cloud Technology Stack and must be conducted at least once every six months."],
+  ["2-10-P-1","In addition to subcontrols in the ECC control 2-11-3, the CSP shall cover the following additional subcontrols for cybersecurity requirements for penetration testing, as a minimum:","penetration_testing",3,"2-10","In addition to subcontrols in the ECC control 2-11-3, the CSP shall cover the following additional subcontrols for cybersecurity requirements for penetration testing, as a minimum:",{"ar": "بالإضافة للضوابط الفرعية ضمن الضابط 2-11-3 في الضوابط الأساسية للأمن السيبراني، يجب أن تغطي متطلبات الأمن السيبراني الخاصة باختبار الاختراق لدى مقدمي الخدمات، بحد أدنى مايلي:"}],
+  ["2-10-P-1-1","Scope of penetration tests must cover Cloud Technology Stack and must be conducted at least once every six months.","penetration_testing",4,"2-10-P-1","Scope of penetration tests must cover Cloud Technology Stack and must be conducted at least once every six months.",{"ar": "يجب أن يشمل نطاق عمل اختبار الاختراق الأنظمة التقنية السحابية (CTS)، وأن يتم عمل اختبار الاختراق كل ستة أشهر؛ على الأقل."}],
   ["2-11-P-1","In addition to subcontrols in the ECC control 2-12-3, the CSP shall cover the following additional subcontrols for cybersecurity requirements for cybersecurity event logs and monitoring…","logging_monitoring",3,"2-11","In addition to subcontrols in the ECC control 2-12-3, the CSP shall cover the following additional subcontrols for cybersecurity requirements for cybersecurity event logs and monitoring management, as a minimum:"],
   ["2-11-P-1-1","Activating and protecting event logs and audit trails of Cloud Technology Stack.","logging_monitoring",4,"2-11-P-1","Activating and protecting event logs and audit trails of Cloud Technology Stack."],
   ["2-11-P-1-2","Activating and collecting login attempts history.","logging_monitoring",4,"2-11-P-1","Activating and collecting login attempts history."],
