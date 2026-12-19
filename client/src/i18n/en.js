@@ -970,6 +970,8 @@ export default {
     iam: 'Identity & Access Management',
     pam: 'Privileged Access Management',
     vulnerability_management: 'Vulnerability Management',
+    penetration_testing: 'Penetration Testing',
+    patch_management: 'Patch Management',
     security_operations: 'Security Operations',
     incident_management: 'Incident Management',
     security_monitoring: 'Security Monitoring',

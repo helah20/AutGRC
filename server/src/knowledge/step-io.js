@@ -54,6 +54,25 @@ export const STEP_IO = {
     ['The reportability decision', 'Regulatory and stakeholder notifications issued and recorded'],
     [null, 'Closed incident with a post-incident review and tracked improvement actions']
   ],
+  penetration_testing: [
+    ['The penetration testing programme and change records', 'Proposed test scope'],
+    ['The proposed scope and rules of engagement', 'Signed test authorisation'],
+    [null, 'Engaged, vetted testers'],
+    [null, 'Completed test with test artefacts removed'],
+    ['The test report', 'Rated findings in the vulnerability register'],
+    [null, 'Findings remediated through change management'],
+    [null, 'Closure confirmed by retest'],
+    ['The quarterly reporting cycle', 'Test results report to the CISO and the committee']
+  ],
+  patch_management: [
+    ['Vendor advisories and national alerts', 'Advisories relevant to the products in use'],
+    [null, 'Patches assessed for applicability and urgency'],
+    ['Representative non-production systems', 'Patch test result'],
+    [null, 'Approved change for deployment'],
+    [null, 'Patch deployed and tracked to completion'],
+    ['Vulnerability scan or configuration report', 'Verified patch level'],
+    ['The monthly reporting cycle', 'Patch compliance report to management and the committee']
+  ],
   vulnerability_management: [
     ['The scan schedule and the asset inventory', 'Scan results with coverage reconciled to the inventory'],
     [null, 'Confirmed, applicable findings with false positives removed'],

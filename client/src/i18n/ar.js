@@ -972,6 +972,8 @@ export default {
     iam: 'إدارة الهويات والوصول',
     pam: 'إدارة الوصول المُمتاز',
     vulnerability_management: 'إدارة الثغرات',
+    penetration_testing: 'اختبار الاختراق',
+    patch_management: 'إدارة التحديثات الأمنية',
     security_operations: 'عمليات الأمن السيبراني',
     incident_management: 'إدارة الحوادث',
     security_monitoring: 'المراقبة الأمنية',

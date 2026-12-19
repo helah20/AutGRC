@@ -235,19 +235,35 @@ test('every Arabic standard clause reads on its own, and frequencies agree with 
   }
 });
 
-test('the Vulnerability Management Policy defines its terms and quotes only the patch item of ECC 2-3-3', () => {
+test('the Vulnerability Management Policy defines its terms and leaves testing and patching to their own policies', () => {
   const [doc] = previewPackage({ domainKey: 'vulnerability_management', docTypes: ['policy'], frameworkCodes: ['NCA-ECC', 'ISO-27001'], org, language: 'ar' }).documents;
   const scope = doc.sections.find((s) => s.key === 'scope').body;
   assert.match(scope, /التعريفات/);
   assert.match(scope, /نظام تقييم الثغرات الشائع \(CVSS\)/);
+  assert.match(scope, /سياسة اختبار الاختراق/);
+  assert.match(scope, /سياسة إدارة التحديثات الأمنية/);
+  const statements = doc.sections.find((s) => s.key === 'statements').body;
+  assert.doesNotMatch(statements, /NCA-ECC 2-11/);
+  const purpose = doc.sections.find((s) => s.key === 'purpose').body;
+  assert.doesNotMatch(purpose, /موقف/);
+  const references = doc.sections.find((s) => s.key === 'references').body;
+  assert.match(references, /إجراء إدارة الحوادث/);
+});
+
+test('the Patch Management Policy quotes only the patch item of ECC 2-3-3', () => {
+  const [doc] = previewPackage({ domainKey: 'patch_management', docTypes: ['policy'], frameworkCodes: ['NCA-ECC', 'ISO-27001'], org, language: 'ar' }).documents;
   const statements = doc.sections.find((s) => s.key === 'statements').body;
   // The lead-in is kept with the one subcontrol cited; malware protection,
   // removable media and clock synchronisation belong to other policies.
   assert.match(statements, /NCA-ECC 2-3-3-3/);
   assert.match(statements, /\[NCA-ECC 2-3-3\]/);
   assert.doesNotMatch(statements, /NCA-ECC 2-3-3-[124]\b/);
-  const purpose = doc.sections.find((s) => s.key === 'purpose').body;
-  assert.doesNotMatch(purpose, /موقف/);
-  const references = doc.sections.find((s) => s.key === 'references').body;
-  assert.match(references, /إجراء إدارة الحوادث/);
+});
+
+test('the Penetration Testing Policy quotes the ECC penetration testing controls', () => {
+  const [doc] = previewPackage({ domainKey: 'penetration_testing', docTypes: ['policy'], frameworkCodes: ['NCA-ECC', 'ISO-27001'], org, language: 'ar' }).documents;
+  const statements = doc.sections.find((s) => s.key === 'statements').body;
+  assert.match(statements, /NCA-ECC 2-11-3-1/);
+  const scope = doc.sections.find((s) => s.key === 'scope').body;
+  assert.match(scope, /قواعد الاشتباك/);
 });
