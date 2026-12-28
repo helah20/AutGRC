@@ -133,7 +133,7 @@ test('the quality engine flags a policy made before these rules', async () => {
 test('an Arabic policy quotes the ECC in its Arabic wording', () => {
   const doc = previewPackage({ domainKey: 'iam', docTypes: ['policy'], frameworkCodes: ['NCA-ECC'], org, language: 'ar' }).documents[0];
   const statements = doc.sections.find((s) => s.key === 'statements').body;
-  assert.match(statements, /التحقق من الهوية أحادي العنصر \(Single-factor authentication\)[^<]*<span class="clause-source">\[NCA-ECC 2-2-3-1\]/);
+  assert.match(statements, /التحقق من الهوية أحادي العنصر \(Single-factor authentication\)[^<]*<span class="clause-source">\u200F\[NCA-ECC 2-2-3-1\]\u200F/);
   assert.doesNotMatch(statements, /data-callout="note"/, 'no ECC control is left in English');
 });
 
@@ -266,4 +266,40 @@ test('the Penetration Testing Policy quotes the ECC penetration testing controls
   assert.match(statements, /NCA-ECC 2-11-3-1/);
   const scope = doc.sections.find((s) => s.key === 'scope').body;
   assert.match(scope, /قواعد الاشتباك/);
+});
+
+test('an Arabic citation and a quoted English term keep their direction', () => {
+  const doc = previewPackage({ domainKey: 'ot_security', docTypes: ['policy'], frameworkCodes: ['NCA-OTCC'], org, language: 'ar' }).documents[0];
+  const statements = doc.sections.find((s) => s.key === 'statements').body;
+  // A citation is bounded by right-to-left marks, so "(OT/ICS)." before it
+  // and the reference inside it are not read as one English run.
+  assert.match(statements, /\(OT\/ICS\)\. (<em[^>]*>[^<]*<\/em> )?<span class="clause-source">\u200F\[NCA-OTCC 2-4-1-5\]\u200F/);
+  // A closing quotation mark after an English term stays after it.
+  assert.match(statements, /Safety Instrumented Systems “SIS”\u200E\)/);
+  const en = previewPackage({ domainKey: 'ot_security', docTypes: ['policy'], frameworkCodes: ['NCA-OTCC'], org, language: 'en' }).documents[0];
+  assert.doesNotMatch(en.sections.find((s) => s.key === 'statements').body, /[\u200E\u200F]/, 'no marks in an English policy');
+});
+
+test('an OT/ICS policy quotes network controls under segmentation, and states facility levels', () => {
+  const doc = previewPackage({ domainKey: 'ot_security', docTypes: ['policy'], frameworkCodes: ['NCA-OTCC'], org, language: 'ar' }).documents[0];
+  const statements = doc.sections.find((s) => s.key === 'statements').body;
+  // Each quoted subclause is numbered beneath the clause that owns it.
+  const clauseOf = (ref) => {
+    const i = statements.indexOf(`[NCA-OTCC ${ref}]`);
+    const number = [...statements.slice(0, i).matchAll(/<span class="clause-ref">([\d.]+)<\/span>/g)].pop()[1];
+    return number.split('.').slice(0, 2).join('.');
+  };
+  const clause = (title) => statements.match(new RegExp(`<span class="clause-ref">([\\d.]+)</span> <strong>${title}`))[1];
+  const segmentation = clause('تقسيم');
+  assert.equal(clauseOf('2-4-1-2'), segmentation, 'zone segmentation is quoted under the segmentation clause');
+  assert.equal(clauseOf('2-4-1-14'), segmentation);
+  assert.notEqual(clause('الوصول عن بُعد'), segmentation);
+  // OTCC 2-4-1-2 binds L1 facilities only; with no level in the profile the
+  // policy says so beside the control.
+  assert.match(statements, /\(ينطبق على م1\)<\/em> <span class="clause-source">\u200F\[NCA-OTCC 2-4-1-2\]/);
+  assert.match(statements, /م1: كل 3 أشهر؛ م2: كل 6 أشهر؛ م3: كل 12 شهراً/);
+  const l1 = previewPackage({ domainKey: 'ot_security', docTypes: ['policy'], frameworkCodes: ['NCA-OTCC'], org: { ...org, ot_facility_level: 'L1' }, language: 'ar' })
+    .documents[0].sections.find((s) => s.key === 'statements').body;
+  assert.match(l1, /لمستوى المرفق م1: كل 3 أشهر/);
+  assert.doesNotMatch(l1, /ينطبق على م1\)/, 'a control for the organisation\'s own level needs no note');
 });

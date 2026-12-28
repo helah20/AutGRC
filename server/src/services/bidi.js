@@ -20,6 +20,12 @@ const ARABIC_DIGIT = /[٠-٩۰-۹]/;
 
 /** The bidi class of one character, reduced to what a plain line can hold. */
 function classOf(ch) {
+  // The directional marks a builder places to keep a citation or a quoted
+  // English term the right way round: LRM is a strong left-to-right
+  // character, RLM and ALM strong right-to-left. They are never drawn.
+  if (ch === '\u200E') return 'L';
+  if (ch === '\u200F') return 'R';
+  if (ch === '\u061C') return 'AL';
   if (ARABIC_DIGIT.test(ch)) return 'AN';
   if (ARABIC_LETTER.test(ch)) return 'AL';
   if (HEBREW.test(ch)) return 'R';
@@ -39,8 +45,28 @@ const isStrongR = (t) => t === 'R' || t === 'AL';
  * paragraph's direction: 'rtl' (level 1) or 'ltr' (level 0).
  */
 export function bidiRuns(line, base = 'rtl') {
-  const e = base === 'ltr' ? 'L' : 'R';
   const chars = [...String(line)];
+  return runsFromLevels(chars, resolveLevels(line, base));
+}
+
+/** The directional marks, which take part in the algorithm but are not drawn. */
+export const BIDI_MARKS = /[\u200E\u200F\u061C]/g;
+
+const OPENING = { '(': ')', '[': ']', '{': '}' };
+const CLOSING = new Set(Object.values(OPENING));
+
+/**
+ * The embedding level of each character of a paragraph (1 right to left, 2
+ * left to right inside it; 0/1/2 in a left-to-right paragraph).
+ *
+ * Resolved over the whole paragraph, before it is broken into lines (UAX #9
+ * resolves a paragraph and then reorders each line, rule L1): a line break
+ * in the middle of an English reference list must not change which way the
+ * pieces on either side of it read.
+ */
+export function resolveLevels(text, base = 'rtl') {
+  const e = base === 'ltr' ? 'L' : 'R';
+  const chars = [...String(text)];
   const types = chars.map(classOf);
   const n = types.length;
 
@@ -83,6 +109,42 @@ export function bidiRuns(line, base = 'rtl') {
     if (t === 'L' || t === 'R') lastStrong = t;
     else if (t === 'EN' && lastStrong === 'L') types[i] = 'L';
   }
+  // N0: a bracket pair reads with the text around it. A pair holding a
+  // letter of the paragraph's direction takes that direction; one holding
+  // only the other direction ("(OT/ICS)" in Arabic) takes the direction
+  // before it, so an English term in brackets inside an Arabic sentence keeps
+  // its brackets facing the sentence, and "[NCA-OTCC 2-4-1-3]" after it is
+  // not read as part of the same English run.
+  const strongOf = (t) => (t === 'L' ? 'L' : (t === 'R' || t === 'EN' || t === 'AN') ? 'R' : null);
+  const pairs = [];
+  const stack = [];
+  for (let i = 0; i < n; i += 1) {
+    if (types[i] !== 'ON') continue;
+    if (OPENING[chars[i]]) {
+      if (stack.length >= 63) break;
+      stack.push(i);
+    } else if (CLOSING.has(chars[i])) {
+      for (let k = stack.length - 1; k >= 0; k -= 1) {
+        if (OPENING[chars[stack[k]]] === chars[i]) { pairs.push([stack[k], i]); stack.length = k; break; }
+      }
+    }
+  }
+  pairs.sort((a, b) => a[0] - b[0]);
+  for (const [open, close] of pairs) {
+    let same = false; let opposite = false;
+    for (let k = open + 1; k < close; k += 1) {
+      const d = strongOf(types[k]);
+      if (d === e) same = true; else if (d) opposite = true;
+    }
+    let resolved = null;
+    if (same) resolved = e;
+    else if (opposite) {
+      let before = e;
+      for (let k = open - 1; k >= 0; k -= 1) { const d = strongOf(types[k]); if (d) { before = d; break; } }
+      resolved = before === e ? e : before;
+    }
+    if (resolved) { types[open] = resolved; types[close] = resolved; }
+  }
   // N1–N2: neutrals take the direction on both sides when it agrees, numbers
   // counting as right-to-left; otherwise the paragraph's own direction.
   const dir = (t) => (t === 'L' ? 'L' : (t === 'R' || t === 'EN' || t === 'AN') ? 'R' : null);
@@ -100,12 +162,17 @@ export function bidiRuns(line, base = 'rtl') {
   // stays, R rises to 1 and numbers to 2. Either way a run is read right to
   // left when it is R, and left to right otherwise.
   const levelOf = (t) => (base === 'ltr' ? (t === 'L' ? 0 : t === 'R' ? 1 : 2) : (t === 'R' ? 1 : 2));
+  return types.map(levelOf);
+}
+
+/** Characters and their levels cut into runs of one level, in logical order. */
+export function runsFromLevels(chars, levels) {
   const runs = [];
-  for (let i = 0; i < n; i += 1) {
-    const level = levelOf(types[i]);
+  for (let i = 0; i < chars.length; i += 1) {
+    const level = levels[i];
     const last = runs[runs.length - 1];
     if (last && last.level === level) last.text += chars[i];
-    else runs.push({ text: chars[i], rtl: level === 1, level });
+    else runs.push({ text: chars[i], rtl: level % 2 === 1, level });
   }
   return runs;
 }

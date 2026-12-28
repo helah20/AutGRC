@@ -91,6 +91,20 @@ const docTitle = (model, type) => (activeT.isRtl
   : `${model.name} ${type}`);
 
 /** A framework's name and publisher in the language of the document being built. */
+/**
+ * Directional marks for an Arabic document, so a line that mixes Arabic and
+ * English reads the same in Word, the browser and the PDF.
+ * - A citation is bounded by right-to-left marks: "(OT/ICS)." before it and
+ *   the reference inside it otherwise read as one English run, and the
+ *   brackets and full stop land on the wrong side.
+ * - A closing quotation mark after an English word gets a left-to-right mark:
+ *   in "(Safety Instrumented Systems “SIS”)" the quotation mark otherwise
+ *   takes the Arabic direction and is drawn before the term instead of after.
+ * The marks are invisible and change no word of the text.
+ */
+const bidiText = (s) => (activeT.isRtl ? String(s).replace(/([A-Za-z0-9][\u201D\u2019])(?!\u200E)/g, '$1\u200E') : String(s));
+const citation = (inner) => (activeT.isRtl ? `\u200F[${inner}]\u200F` : `[${inner}]`);
+
 const fwName = (f) => (activeT.isRtl && AR_FRAMEWORKS[f.code]?.name) || f.name;
 const fwVersion = (f) => (activeT.isRtl && AR_FRAMEWORKS[f.code]?.version) || f.version;
 const fwPublisher = (f) => (activeT.isRtl && AR_FRAMEWORKS[f.code]?.publisher) || f.publisher;
@@ -237,7 +251,7 @@ function scopeBody(model, params, org) {
 
 // -------------------------------------------------------- applicability ---
 
-const LEVEL_AR = { Public: 'عام', Confidential: 'مقيد', Secret: 'سري', 'Top Secret': 'سري للغاية', CSP: 'مقدّم الخدمة', CST: 'المستفيد', L1: 'L1', L2: 'L2', L3: 'L3', A: '(أ)', B: '(ب)' };
+const LEVEL_AR = { Public: 'عام', Confidential: 'مقيد', Secret: 'سري', 'Top Secret': 'سري للغاية', CSP: 'مقدّم الخدمة', CST: 'المستفيد', L1: 'م1', L2: 'م2', L3: 'م3', A: '(أ)', B: '(ب)' };
 
 /**
  * A CCC control written for the other party: a provider control in a
@@ -270,6 +284,13 @@ function applicabilityNote(stored, org) {
   }
   const result = evaluateApplicability(app, org);
   const named = Object.keys(app.levels);
+  // OTCC sets some frequencies by facility level (2-9-1-3: every 3, 6 or 12
+  // months): the frequency for the organisation's level, or each level's.
+  if (app.basis === 'facility_level' && named.some((l) => typeof app.levels[l] === 'string')) {
+    const say = (f) => (ar ? ({ 'every 3 months': 'كل 3 أشهر', 'every 6 months': 'كل 6 أشهر', 'every 12 months': 'كل 12 شهراً' }[f] || f) : f);
+    if (result?.applies === true && result.frequency) return ar ? `لمستوى المرفق ${list(result.matched)}: ${say(result.frequency)}` : `for facility level ${result.matched.join(', ')}: ${result.frequency}`;
+    return named.map((l) => `${list([l])}: ${say(app.levels[l])}`).join(ar ? '؛ ' : '; ');
+  }
   if (!result || result.applies === true) {
     return app.basis === 'data_classification' && named.length < 4
       ? (ar ? `ينطبق على مستويات التصنيف: ${list(named)}` : `applies to ${list(named)} data`) : '';
@@ -336,8 +357,8 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
   const statementsBody = `<ol class="clause-list">${clauses
     .map((c) => {
       const own = `<li><span class="clause-ref">${escapeHtml(c.ref)}</span> <strong>${escapeHtml(c.req.title)}.</strong> `
-        + `${escapeHtml(c.text)} `
-        + `<span class="clause-source">[${escapeHtml(refLabel(applicableRefs(c.req, frameworkCodes)))}]</span></li>`;
+        + `${escapeHtml(bidiText(c.text))} `
+        + `<span class="clause-source">${citation(escapeHtml(refLabel(applicableRefs(c.req, frameworkCodes))))}</span></li>`;
       // A control whose Arabic text is not held is cited in the bracket after
       // the statement and listed once in the note below the statements; a
       // line under every clause saying so only repeated the note.
@@ -356,7 +377,7 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
         const depth = number.split('.').length - c.ref.split('.').length;
         const scope = applicabilityNote(x.applicability, org);
         return `<li class="${depth > 1 ? 'subclause subclause-deep' : 'subclause'}"><span class="clause-ref">${escapeHtml(number)}</span> `
-          + `${escapeHtml(x.text)}${scope ? ` <em class="clause-scope">(${escapeHtml(scope)})</em>` : ''} <span class="clause-source">[${escapeHtml(`${x.framework} ${x.ref}`)}]</span></li>`;
+          + `${escapeHtml(bidiText(x.text))}${scope ? ` <em class="clause-scope">(${escapeHtml(scope)})</em>` : ''} <span class="clause-source">${citation(escapeHtml(`${x.framework} ${x.ref}`))}</span></li>`;
       });
       return own + subs.join('');
     })
