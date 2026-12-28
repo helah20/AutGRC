@@ -282,7 +282,7 @@ export const GOVERN_DOMAINS = {
       { name: 'Identify risk', actor: 'Cybersecurity Analyst', detail: 'Identify threats, vulnerabilities and existing controls for the assets in scope.' },
       { name: 'Analyse and evaluate', actor: 'Risk Manager', detail: 'Rate impact and likelihood using {{riskMethodology}} to derive inherent and residual risk.', decision: { question: 'Is residual risk within appetite?', yes: 'Record and monitor', no: 'Proceed to treatment planning' } },
       { name: 'Plan treatment', actor: 'Risk Owner', detail: 'Select mitigation, transfer, avoidance or acceptance, and define actions with owners and due dates.' },
-      { name: 'Approve', actor: 'CISO / Steering Committee', detail: 'Approve the treatment plan, or formally accept residual risk for no more than {{riskAcceptanceMaxDuration}}.', decision: { question: 'Is the residual risk rated Critical?', yes: 'Escalate to {{criticalRiskEscalation}}', no: 'Approve at the delegated authority level' } },
+      { name: 'Approve', actor: 'CISO', support: 'Steering Committee', detail: 'Approve the treatment plan, or formally accept residual risk for no more than {{riskAcceptanceMaxDuration}}.', decision: { question: 'Is the residual risk rated Critical?', yes: 'Escalate to {{criticalRiskEscalation}}', no: 'Approve at the delegated authority level' } },
       { name: 'Monitor and report', actor: 'Risk Manager', detail: 'Track treatment progress and report the risk position {{riskRegisterReviewFrequency}}.' }
     ],
     inputs: [

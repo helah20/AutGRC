@@ -867,7 +867,11 @@ export function buildProcedureDoc({ model, params, frameworkCodes }) {
       `<tbody>${steps.map((s) => '<tr>' +
         `<td>${s.input ? R(s.input) : '—'}</td>` +
         `<td>${stepCell(s, steps.indexOf(s))}</td>` +
-        `<td>${R(s.actor)}</td>` +
+        // The actor owns the lane in the process flow; a second party that
+        // acts with them is named here rather than folded into the actor,
+        // which would give the pair a swimlane of its own beside each of
+        // theirs.
+        `<td>${R(s.actor)}${s.support ? ` <span class="muted">${escapeHtml(TP('procedure.withActor', `with ${resolveText(s.support, params)}`, { actor: resolveText(s.support, params) }))}</span>` : ''}</td>` +
         `<td>${s.output ? R(s.output) : '—'}</td>` +
         '</tr>').join('')}</tbody></table>`
   );

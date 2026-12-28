@@ -1464,7 +1464,7 @@ export const TECH_DOMAINS = {
   physical_security: {
     // Who performs a procedure step without holding a role in the RACI:
     // a requester, a platform, a board, or an owner named per asset.
-    outsideActors: ["Facility Owner", "Reception / Host"],
+    outsideActors: ["Facility Owner", "Reception"],
     objectives: ['Protect facilities housing information processing from unauthorised physical access.', 'Protect equipment from environmental threats.', 'Control physical access records and visitors.'],
     parameters: { accessReviewFrequency: 'quarterly', visitorEscortRequirement: 'continuous escort within secure areas', cctvRetention: '90 days', environmentalMonitoring: 'temperature, humidity, water ingress, smoke and power monitoring with alerting', badgeRevocationSla: 'the effective leaving time' , equipmentSiting: 'away from external windows, unattended corridors and areas subject to water ingress, with screens not visible from outside the zone', cablingProtection: 'power and data cabling in conduit or a protected route, with patch panels and cabinets locked and labelled', deliveryAreaRule: 'deliveries received in a separate area, inspected before entering a secure zone, and never left unattended', cleanDeskRule: 'Confidential and Secret material secured when unattended and at the end of the working day', maintenanceSupervision: 'escorted and supervised for the duration of the visit, with work recorded' },
 
@@ -1554,7 +1554,7 @@ export const TECH_DOMAINS = {
       { name: 'Define zones', actor: 'Facility Owner', detail: 'Define physical security zones and the entry requirements for each, based on the sensitivity of what they contain.' },
       { name: 'Authorise access', actor: 'Facility Owner', detail: 'Approve badge access on documented business need, recording the approval against the individual.', decision: { question: 'Is access to a secure area requested?', yes: 'Require facility owner and CISO approval', no: 'Approve at the delegated level' } },
       { name: 'Issue and control', actor: 'IT Manager', detail: 'Issue the badge with the approved permissions and register it against the individual.' },
-      { name: 'Manage visitors', actor: 'Reception / Host', detail: 'Register visitors against a named host, issue a distinct badge and apply {{visitorEscortRequirement}}.' },
+      { name: 'Manage visitors', actor: 'Reception', support: 'the host', detail: 'Register visitors against a named host, issue a distinct badge and apply {{visitorEscortRequirement}}.' },
       { name: 'Monitor', actor: 'Cybersecurity Analyst', detail: 'Monitor surveillance, intrusion and environmental alerts, and investigate anomalies.' },
       { name: 'Review and revoke', actor: 'Facility Owner', detail: 'Review access {{accessReviewFrequency}} and revoke by {{badgeRevocationSla}} on termination.' }
     ],

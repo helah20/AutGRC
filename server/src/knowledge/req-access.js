@@ -9,7 +9,7 @@ export const ACCESS_DOMAINS = {
   iam: {
     // Who performs a procedure step without holding a role in the RACI:
     // a requester, a platform, a board, or an owner named per asset.
-    outsideActors: ["Requester / Line Manager"],
+    outsideActors: ["Requester"],
     objectives: [
       'Ensure that every identity operating in the environment is uniquely attributable to an accountable person, service or device.',
       'Ensure that access is granted on the basis of Need-to-Know, Need-to-Use, Least Privilege and Segregation of Duties.',
@@ -302,12 +302,12 @@ export const ACCESS_DOMAINS = {
         'HR joiner, mover or leaver notification (for lifecycle-driven requests)'
       ],
       steps: [
-        { name: 'Request', actor: 'Requester / Line Manager', detail: 'Submit an access request recording the beneficiary, target system, business role required, justification and required duration. Requests for privileged entitlements shall be flagged as privileged at submission.' },
+        { name: 'Request', actor: 'Requester', support: 'Line Manager', detail: 'Submit an access request recording the beneficiary, target system, business role required, justification and required duration. Requests for privileged entitlements shall be flagged as privileged at submission.' },
         { name: 'Validate', actor: 'IAM Specialist', detail: 'Confirm the beneficiary holds a unique identity, the target system is registered, and the requested role exists in the entitlement catalogue. Screen the request against the segregation-of-duties conflict matrix.', decision: { question: 'Does the request create a segregation-of-duties conflict?', yes: 'Route to Risk Manager for compensating control or rejection', no: 'Continue to Approval' } },
-        { name: 'Approve', actor: 'Business Owner / System Owner', detail: 'Review the justification and approve, reject or amend the request. Privileged access requests additionally require Cybersecurity GRC Manager endorsement.', decision: { question: 'Is the request approved?', yes: 'Continue to Provisioning', no: 'Close the request with a recorded rejection reason and notify the requester' } },
+        { name: 'Approve', actor: 'Business Owner', support: 'System Owner', detail: 'Review the justification and approve, reject or amend the request. Privileged access requests additionally require Cybersecurity GRC Manager endorsement.', decision: { question: 'Is the request approved?', yes: 'Continue to Provisioning', no: 'Close the request with a recorded rejection reason and notify the requester' } },
         { name: 'Provision', actor: 'IAM Specialist', detail: 'Grant the entitlement through the approved role-based group within {{provisioningSla}} of approval. Configure MFA enrolment where the entitlement is privileged or remote. Record the provisioning action against the request.' },
         { name: 'Verify', actor: 'IAM Specialist', detail: 'Confirm that the entitlement granted matches the entitlement approved, that no additional permissions were applied, and that the account is subject to the approved authentication policy.', decision: { question: 'Does the granted access match the approval?', yes: 'Notify the requester and close', no: 'Remediate the discrepancy and record a control exception' } },
-        { name: 'Review', actor: 'Business Owner / System Owner', detail: 'Recertify the entitlement during the {{accessReviewFrequency}} access review cycle, or {{privAccessReviewFrequency}} where the entitlement is privileged. Certify, modify or revoke each entitlement held.' },
+        { name: 'Review', actor: 'Business Owner', support: 'System Owner', detail: 'Recertify the entitlement during the {{accessReviewFrequency}} access review cycle, or {{privAccessReviewFrequency}} where the entitlement is privileged. Certify, modify or revoke each entitlement held.' },
         { name: 'Revoke', actor: 'IAM Specialist', detail: 'Remove access upon revocation decision, engagement completion, transfer or termination, within {{revocationSla}}. Confirm removal across the directory, business applications, privileged vault, remote access and cloud tenancies.' },
         { name: 'Close', actor: 'Cybersecurity GRC Manager', detail: 'Confirm that the request record, approval, provisioning evidence and, for access that has been removed, the revocation evidence are complete and retained for audit.' }
       ],
@@ -582,12 +582,12 @@ export const ACCESS_DOMAINS = {
       steps: [
         { name: 'Request elevation', actor: 'Administrator', detail: 'Submit an elevation request recording the task, the target system, the change or incident reference and the required duration, which shall not exceed {{jitMaxDuration}}.' },
         { name: 'Validate justification', actor: 'IAM Specialist', detail: 'Confirm the referenced change or incident is valid and in an approved state, and that the requested privilege level is the lowest that lets the task be done.', decision: { question: 'Is a valid change or incident reference present?', yes: 'Continue to Approval', no: 'Reject and return to the requester for a change record' } },
-        { name: 'Approve', actor: 'CISO / Cybersecurity GRC Manager', detail: 'Approve or reject the elevation. Elevation on critical systems and any request exceeding {{jitMaxDuration}} requires CISO approval.', decision: { question: 'Is the elevation approved?', yes: 'Continue to Elevation', no: 'Close with recorded rejection reason' } },
+        { name: 'Approve', actor: 'CISO', support: 'Cybersecurity GRC Manager', detail: 'Approve or reject the elevation. Elevation on critical systems and any request exceeding {{jitMaxDuration}} requires CISO approval.', decision: { question: 'Is the elevation approved?', yes: 'Continue to Elevation', no: 'Close with recorded rejection reason' } },
         { name: 'Elevate', actor: 'Privileged Access Management platform', detail: 'Activate the privileged role for the approved duration and check out the vaulted credential. Establish the session through the session broker with recording enabled.' },
         { name: 'Perform and record', actor: 'Administrator', detail: 'Perform the administrative task within the approved scope. All activity is recorded and retained for {{sessionRecordingRetention}}.' },
         { name: 'Expire and rotate', actor: 'Privileged Access Management platform', detail: 'Withdraw the privilege automatically at the end of the approved duration and rotate the credential {{vaultRotationFrequency}}.' },
         { name: 'Monitor', actor: 'SOC Analyst', detail: 'Review privileged activity alerts against the defined detection use cases.', decision: { question: 'Is the activity consistent with the approved task?', yes: 'Close the alert with rationale', no: 'Raise a cybersecurity incident and escalate' } },
-        { name: 'Review', actor: 'CISO / System Owner', detail: 'Recertify privileged entitlements {{privAccessReviewFrequency}}, using activation history to identify entitlements that should be removed.' }
+        { name: 'Review', actor: 'CISO', support: 'System Owner', detail: 'Recertify privileged entitlements {{privAccessReviewFrequency}}, using activation history to identify entitlements that should be removed.' }
       ],
       outputs: [
         'Time-bounded privileged access granted and automatically withdrawn',

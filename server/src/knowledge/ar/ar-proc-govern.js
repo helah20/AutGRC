@@ -156,7 +156,7 @@ export const AR_PROC_GOVERN = {
       },
       {
         name: 'الاعتماد',
-        actor: 'رئيس الأمن السيبراني / اللجنة الإشرافية',
+        actor: 'رئيس الأمن السيبراني', support: 'اللجنة الإشرافية',
         detail: 'اعتماد خطة المعالجة، أو قبول الخطر المتبقي رسمياً لمدة لا تتجاوز {{riskAcceptanceMaxDuration}}.',
         decision: {
           question: 'هل الخطر المتبقي مصنَّف حرجاً؟',

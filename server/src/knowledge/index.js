@@ -374,6 +374,17 @@ export function validateKnowledgeBase() {
     }
     for (const model of Object.values(DOMAIN_MODELS)) {
       for (const step of model.procedure?.steps || []) {
+        // A swimlane lane is one function. An actor written as "A / B" gave the
+        // pair a lane beside A's and B's, so the flow crossed into a lane that
+        // was neither of them and back out again — incident management drew
+        // seven lanes for five functions. The second party belongs in
+        // `support`, which the Procedure prints beside the actor.
+        if (/\s\/\s/.test(step.actor)) {
+          problems.push(
+            `${model.key}: procedure step "${step.name}" names two actors, "${step.actor}" — `
+            + 'put the performer in `actor` and the other party in `support`'
+          );
+        }
         if ((model.outsideActors || []).includes(step.actor)) continue;
         const codes = step.actor.split(/\s*\/\s*/).map((part) => byName.get(part.toLowerCase()));
         if (!codes.some((code) => code && model.roles.includes(code))) {
@@ -597,6 +608,11 @@ export function validateKnowledgeBase() {
     (arabic.steps || []).forEach((step, i) => {
       const english = proc.steps[i];
       if (!english) return;
+      // A supporting party named only in English would print in English inside
+      // an Arabic Procedure, in the column that says who does the work.
+      if (english.support && !step.support) {
+        problems.push(`${domainKey}: Arabic procedure step ${i + 1} does not name the supporting party "${english.support}"`);
+      }
       for (const field of ['name', 'actor', 'detail']) {
         if (!step?.[field]) problems.push(`${domainKey}: Arabic procedure step ${i + 1} has no "${field}"`);
       }
@@ -818,6 +834,9 @@ export function localisedModel(domainKey, language = 'en') {
             ...(io ? { input: io.input, output: io.output } : {}),
             name: arabicStep.name || step.name,
             actor: arabicStep.actor || step.actor,
+            // Without this the Arabic document names the supporting party in
+            // English, because it would fall through from the English step.
+            ...(step.support ? { support: arabicStep.support || step.support } : {}),
             detail: arabicStep.detail || step.detail,
             ...(step.decision && arabicStep.decision ? { decision: arabicStep.decision } : {})
           };

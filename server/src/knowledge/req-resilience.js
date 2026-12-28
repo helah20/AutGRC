@@ -781,7 +781,7 @@ export const RESILIENCE_DOMAINS = {
       { name: 'Design capability', actor: 'Security Architect', detail: 'Design redundancy and recovery capability capable of meeting the objectives, with verified site independence.' },
       { name: 'Document plan', actor: 'IT Manager', detail: 'Document recovery steps, sequence, dependencies and invocation authority.' },
       { name: 'Test', actor: 'IT Manager', detail: 'Execute {{failoverTestType}} at least {{drTestFrequency}}, measuring actual recovery time and data loss.', decision: { question: 'Were the recovery objectives met?', yes: 'Record results and schedule the next test', no: 'Raise findings and escalate to the Steering Committee' } },
-      { name: 'Invoke', actor: 'CISO / IT Manager', detail: 'On disaster or cyber incident, invoke recovery, ensuring restoration to a verified clean state before service resumption.', decision: { question: 'Is the recovery following a cyber incident?', yes: 'Verify clean state, close the entry vector and rotate credentials before resumption', no: 'Proceed with standard recovery' } },
+      { name: 'Invoke', actor: 'CISO', support: 'IT Manager', detail: 'On disaster or cyber incident, invoke recovery, ensuring restoration to a verified clean state before service resumption.', decision: { question: 'Is the recovery following a cyber incident?', yes: 'Verify clean state, close the entry vector and rotate credentials before resumption', no: 'Proceed with standard recovery' } },
       { name: 'Review', actor: 'Cybersecurity GRC Manager', detail: 'Review the invocation or test, update plans {{drPlanReviewFrequency}} and track findings to closure.' }
     ],
     inputs: [

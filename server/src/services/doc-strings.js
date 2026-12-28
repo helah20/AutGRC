@@ -280,6 +280,7 @@ const AR = {
   'procedure.colSteps': 'الخطوات',
   'procedure.colInput': 'المدخل',
   'procedure.colResponsible': 'المسؤول',
+  'procedure.withActor': 'مع {actor}',
   'procedure.colOutput': 'المخرج',
   'procedure.performedBy': 'ينفّذها:',
   'procedure.decision': 'قرار:',

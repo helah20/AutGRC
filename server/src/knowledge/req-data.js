@@ -131,10 +131,10 @@ export const DATA_DOMAINS = {
       steps: [
         { name: 'Classify', actor: 'Cybersecurity GRC Manager', detail: 'Assign a supplier risk tier based on data accessed, connectivity required and service criticality.' },
         { name: 'Assess', actor: 'Cybersecurity Analyst', detail: 'Conduct due diligence proportionate to the tier, obtaining {{assuranceEvidenceTypes}} for Critical and High tier suppliers.', decision: { question: 'Does the supplier meet the required security posture?', yes: 'Proceed to Contract', no: 'Require remediation, contractual commitment, or formal risk acceptance before access' } },
-        { name: 'Contract', actor: 'Legal / Business Owner', detail: 'Incorporate the required cybersecurity clauses, including incident notification within {{supplierIncidentNotificationSla}} and data return obligations.' },
+        { name: 'Contract', actor: 'Business Owner', support: 'Legal', detail: 'Incorporate the required cybersecurity clauses, including incident notification within {{supplierIncidentNotificationSla}} and data return obligations.' },
         { name: 'Onboard', actor: 'IAM Specialist', detail: 'Provision time-bound, least-privilege access aligned to the contract term, through the approved remote access path.' },
         { name: 'Monitor', actor: 'Cybersecurity GRC Manager', detail: 'Reassess Critical suppliers {{criticalSupplierReviewFrequency}} and track open findings, incidents and sub-processor changes.', decision: { question: 'Has the supplier security posture deteriorated?', yes: 'Raise a risk review and consider contractual remedies', no: 'Record the assurance outcome and continue' } },
-        { name: 'Offboard', actor: 'Business Owner / IAM Specialist', detail: 'On termination, revoke all access within {{offboardingSla}} and obtain evidence of data return or destruction within {{dataReturnSla}}.' }
+        { name: 'Offboard', actor: 'Business Owner', support: 'IAM Specialist', detail: 'On termination, revoke all access within {{offboardingSla}} and obtain evidence of data return or destruction within {{dataReturnSla}}.' }
       ],
       outputs: ['Tiered supplier register', 'Due diligence assessments and risk acceptances', 'Executed contracts with security clauses', 'Offboarding and data destruction evidence'],
       escalation: ['Suppliers granted access without completed due diligence escalate immediately to the CISO.', 'Supplier refusal to accept required security clauses escalates to the Business Owner and the CISO for risk acceptance.', 'Supplier incidents affecting {{orgName}} data escalate immediately to the Incident Management process.', 'Offboarding incomplete after {{offboardingSla}} escalates to the Cybersecurity GRC Manager.'],
@@ -162,7 +162,7 @@ export const DATA_DOMAINS = {
   data_protection: {
     // Who performs a procedure step without holding a role in the RACI:
     // a requester, a platform, a board, or an owner named per asset.
-    outsideActors: ["Information Owner", "Information Owner / Custodian"],
+    outsideActors: ["Information Owner"],
     principal: ['NCA-DCC'],
     scope: ["The organisation's data in every form, structured and unstructured, wherever it is created, stored, processed, transmitted or disposed of.", "Data at every classification level, with the controls each level requires.", "The personnel, contractors, third parties and consultancy services who create, handle, share or dispose of the data.", "The systems, devices, removable media, printers, scanners and copy machines that store, process or reproduce the data.", "Data shared with third parties or transferred outside the Kingdom."],
     objectives: [
@@ -314,10 +314,10 @@ export const DATA_DOMAINS = {
       steps: [
         { name: 'Identify', actor: 'Information Owner', detail: 'Register the information asset with its purpose, format, location and volume.' },
         { name: 'Classify and label', actor: 'Information Owner', detail: 'Assign one of {{classificationLevels}} based on disclosure, modification and loss impact, and apply the corresponding label.' },
-        { name: 'Apply handling controls', actor: 'IT Manager / Custodian', detail: 'Apply the storage, transmission, access and encryption requirements defined for the assigned level.', decision: { question: 'Is the information Confidential or above?', yes: 'Apply encryption at rest and in transit and enable data leakage prevention', no: 'Apply baseline handling controls' } },
+        { name: 'Apply handling controls', actor: 'IT Manager', support: 'Custodian', detail: 'Apply the storage, transmission, access and encryption requirements defined for the assigned level.', decision: { question: 'Is the information Confidential or above?', yes: 'Apply encryption at rest and in transit and enable data leakage prevention', no: 'Apply baseline handling controls' } },
         { name: 'Authorise sharing', actor: 'Information Owner', detail: 'Approve any transfer outside {{orgName}}, confirming the recipient agreement, transfer mechanism and residency requirements are satisfied.' },
         { name: 'Monitor', actor: 'Cybersecurity Analyst', detail: 'Review data leakage prevention events and investigate policy violations.', decision: { question: 'Does the event indicate unauthorised disclosure?', yes: 'Raise a cybersecurity incident', no: 'Close with rationale and tune the policy if a false positive' } },
-        { name: 'Retain and dispose', actor: 'Information Owner / Custodian', detail: 'Retain per the retention schedule and dispose securely on expiry, unless a legal hold applies.' }
+        { name: 'Retain and dispose', actor: 'Information Owner', support: 'Custodian', detail: 'Retain per the retention schedule and dispose securely on expiry, unless a legal hold applies.' }
       ],
       outputs: ['Classified and labelled information assets', 'Applied handling controls', 'Approved transfer records', 'Disposal evidence'],
       escalation: ['Suspected unauthorised disclosure of Confidential or Secret information escalates immediately to the Incident Management process.', 'Personal data breaches escalate to Legal and the CISO within {{piiBreachAssessmentSla}}.', 'Unmasked production data found in non-production escalates to the Information Owner and the Cybersecurity GRC Manager.'],
