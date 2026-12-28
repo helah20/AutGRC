@@ -209,7 +209,6 @@ function generatePackageWithTitles(opts, titles) {
     ownerId = null,
     approverId = null,
     classification = 'internal',
-    aiSections = null,
     language = 'en',
     translationOf = null
   } = opts;
