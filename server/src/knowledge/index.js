@@ -174,8 +174,16 @@ export function frameworkCoverage() {
     // levels; the ISO count covers Annex A only, while this catalogue also
     // carries the management clauses. Counting leaves for both would compare
     // one framework's controls against another framework's everything.
+    // Within those levels, whether a row that has rows beneath it counts as a
+    // control itself. The NCA frameworks number a control and its subcontrols
+    // alike and publish a total that includes both, so a parent counts. SAMA's
+    // continuity framework does not: "2.9 Testing" is a heading over 2.9.1 to
+    // 2.9.3, and counting it made the catalogue report 16 of 15 published
+    // controls — more than exist.
+    const parentsCount = framework.parentsAreControls !== false;
     const controls = framework.controlLevels
-      ? rows.filter((row) => framework.controlLevels.includes(row[3]))
+      ? rows.filter((row) => framework.controlLevels.includes(row[3])
+          && (parentsCount || !childCount.has(row[0])))
       : framework.controlPrefix
         ? rows.filter((row) => String(row[0]).startsWith(framework.controlPrefix) && !childCount.has(row[0]))
         : detailed;
@@ -391,6 +399,22 @@ export function validateKnowledgeBase() {
       if (!model.requirements.some((r) => (r.refs?.[code] || []).includes(ref))) {
         problems.push(`${code} ${ref} is assigned to ${domainKey}, but no ${domainKey} requirement cites it`);
       }
+    }
+  }
+
+  // A catalogue cannot hold more of a framework's controls than the publisher
+  // issued. When it reports that it does, the fault is always in how this entry
+  // says its controls are identified — counting a heading alongside the rows
+  // beneath it, or a level that is not a control level — never in the data. It
+  // is caught here because the figure it produces is published on the
+  // Frameworks page, where "16 of 15 (107%)" reads as a fact about the
+  // framework rather than as a bug in the descriptor.
+  for (const coverage of frameworkCoverage()) {
+    if (coverage.publishedControls && coverage.controls > coverage.publishedControls) {
+      problems.push(
+        `${coverage.code}: the catalogue counts ${coverage.controls} controls against a published `
+        + `${coverage.publishedControls} — check controlLevels, controlPrefix and parentsAreControls on this entry`
+      );
     }
   }
 

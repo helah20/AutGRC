@@ -392,6 +392,10 @@ export const FRAMEWORKS = [
       "Business continuity requirements for SAMA-regulated Member Organizations: governance, strategy, policy, BIA and risk assessment, BCP, IT DRP, cyber resilience, crisis management, testing, awareness, communication, review and assurance.",
     publishedControls: 15,
     controlLevels: [2, 3],
+    // "2.9 Testing" is a heading over 2.9.1 to 2.9.3, not a control beside
+    // them: the published fifteen are the twelve standalone subdomains plus
+    // those three.
+    parentsAreControls: false,
     officialText: true,
     provenance: 'regulatory_requirement'
   },
