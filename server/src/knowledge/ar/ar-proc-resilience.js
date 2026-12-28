@@ -50,7 +50,7 @@ export const AR_PROC_RESILIENCE = {
       {
         name: 'التهيئة',
         actor: 'مدير تقنية المعلومات',
-        detail: 'تهيئة مهام النسخ الاحتياطي بتكرار {{backupFrequency}} مع احتفاظ مدة {{backupRetention}} وتمكين التشفير.'
+        detail: 'تهيئة مهام النسخ الاحتياطي وفق جدول {{backupFrequency}} مع احتفاظ مدة {{backupRetention}} وتمكين التشفير.'
       },
       {
         name: 'الحماية',
