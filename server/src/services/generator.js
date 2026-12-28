@@ -265,8 +265,8 @@ function generatePackageWithTitles(opts, titles) {
 
   // ---------------------------------------------------- build documents ----
   const builders = {
-    policy: () => buildPolicy({ model, params, org, frameworkCodes, frameworks: selectedFrameworks, regulatory: loadRegulatoryText(frameworkCodes) }),
-    standard: () => buildStandard({ model, params, frameworkCodes, frameworks: selectedFrameworks }),
+    policy: () => buildPolicy({ model, params, org, frameworkCodes, frameworks: selectedFrameworks }),
+    standard: () => buildStandard({ model, params, org, frameworkCodes, frameworks: selectedFrameworks, regulatory: loadRegulatoryText(frameworkCodes) }),
     procedure: () => buildProcedureDoc({ model, params, frameworkCodes }),
     guideline: () => buildGuideline({ model, params }),
     roles: () => buildRolesDoc({ model, params, roles }),
@@ -601,8 +601,8 @@ function previewPackageWithTitles({
   }));
 
   const builders = {
-    policy: () => buildPolicy({ model, params, org, frameworkCodes, frameworks: selectedFrameworks, regulatory: loadRegulatoryText(frameworkCodes) }),
-    standard: () => buildStandard({ model, params, frameworkCodes, frameworks: selectedFrameworks }),
+    policy: () => buildPolicy({ model, params, org, frameworkCodes, frameworks: selectedFrameworks }),
+    standard: () => buildStandard({ model, params, org, frameworkCodes, frameworks: selectedFrameworks, regulatory: loadRegulatoryText(frameworkCodes) }),
     procedure: () => buildProcedureDoc({ model, params, frameworkCodes }),
     guideline: () => buildGuideline({ model, params }),
     roles: () => buildRolesDoc({ model, params, roles }),
