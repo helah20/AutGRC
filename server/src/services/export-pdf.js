@@ -20,7 +20,7 @@ import PDFDocument from 'pdfkit';
 import { htmlToBlocks, runsToText } from './html-to-blocks.js';
 import { exportHeading } from './export-layout.js';
 import { lastReviewed, authorLabel, FURNITURE, CLASSIFICATION_AR, CLASSIFICATION_LABEL, controlRoles, approvalRows } from './export-docx.js';
-import { bidiRuns, visualOrder, mirrorBrackets, paragraphDirection } from './bidi.js';
+import { resolveLevels, runsFromLevels, visualOrder, mirrorBrackets, paragraphDirection, BIDI_MARKS } from './bidi.js';
 import { currentBrand, fitWithin } from './brand.js';
 import { arDomainName } from '../knowledge/index.js';
 
@@ -96,19 +96,40 @@ export function buildPdf(data) {
     return pieces;
   }
 
-  function wrap(text, width) {
+  const shown = (t) => String(t).replace(BIDI_MARKS, '');
+
+  /**
+   * Text broken into lines that fit the width. Each line is a list of tokens
+   * { text, start, levels }: the bidirectional levels are resolved over the
+   * whole paragraph first (services/bidi.js), so where a line breaks does not
+   * change which way its pieces read.
+   */
+  function wrapTokens(text, width, base = 'rtl') {
     const lines = [];
     for (const para of String(text ?? '').split('\n')) {
       // A word wider than the box (a long command or path) is broken at its
       // hyphens, then by character, rather than run into the next column.
-      const words = para.split(/\s+/).filter(Boolean).flatMap((w) => fitWord(w, width));
+      const tokens = [];
+      let joined = '';
+      for (const w of para.split(/\s+/).filter(Boolean)) {
+        if (joined) joined += ' ';
+        let at = [...joined].length;
+        joined += w;
+        for (const piece of fitWord(w, width)) { tokens.push({ text: piece, start: at }); at += [...piece].length; }
+      }
+      const levels = rtl ? resolveLevels(joined, base) : [];
+      for (const t of tokens) { t.levels = levels.slice(t.start, t.start + [...t.text].length); t.paragraph = levels; }
       let line = [];
-      for (const w of words) {
-        if (line.length && pdf.widthOfString([...line, w].join(' ')) > width) { lines.push(line); line = [w]; } else line.push(w);
+      for (const t of tokens) {
+        if (line.length && pdf.widthOfString(shown([...line.map((x) => x.text), t.text].join(' '))) > width) { lines.push(line); line = [t]; } else line.push(t);
       }
       lines.push(line);
     }
     return lines;
+  }
+
+  function wrap(text, width) {
+    return wrapTokens(text, width).map((line) => line.map((t) => t.text));
   }
 
   /**
@@ -118,8 +139,22 @@ export function buildPdf(data) {
    * its brackets mirrored; a left-to-right run (English, numbers) as written.
    * `align` is the layout's: start is the right edge.
    */
-  function drawLine(words, x, y, width, align, base = 'rtl') {
-    const runs = visualOrder(bidiRuns(words.join(' '), base));
+  function drawLine(tokens, x, y, width, align, base = 'rtl') {
+    // The space between two words takes the level the paragraph gave it; the
+    // marks are resolved with the text and then left out of the drawing.
+    const chars = [];
+    const levels = [];
+    tokens.forEach((t, i) => {
+      if (i) {
+        const prev = tokens[i - 1];
+        const gap = prev.start + [...prev.text].length;
+        chars.push(' ');
+        levels.push(t.start === gap + 1 && prev.paragraph?.[gap] !== undefined ? prev.paragraph[gap] : (base === 'ltr' ? 0 : 1));
+      }
+      chars.push(...t.text);
+      levels.push(...t.levels);
+    });
+    const runs = visualOrder(runsFromLevels(chars, levels).map((r) => ({ ...r, text: shown(r.text) })).filter((r) => r.text));
     const widths = runs.map((r) => pdf.widthOfString(r.text));
     const total = widths.reduce((a, b) => a + b, 0);
     let cursor = align === 'center' ? x + (width - total) / 2 : align === 'end' ? x : x + width - total;
@@ -166,7 +201,7 @@ export function buildPdf(data) {
     // A line the layout composes (a running header, a reference) can say
     // its direction rather than take it from its first letter.
     const base = dir || paragraphDirection(text);
-    for (const line of wrap(text, width)) {
+    for (const line of wrapTokens(text, width, base)) {
       // Running text may cross a page; text in a table cell is measured first.
       if (flow && yy + lh > bottomLimit()) { pdf.addPage(); yy = pdf.page.margins.top; style(face, size, color); }
       drawLine(line, x, yy, width, align, base);

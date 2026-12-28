@@ -21,7 +21,7 @@ const { runSeed } = await import('../src/db/seed.js');
 const { exportLanguage, cellText, sheetText, attachment } = await import('../src/services/export-i18n.js');
 const { buildGenericWorkbook, buildRegisterWorkbook } = await import('../src/services/export-xlsx.js');
 const { buildPdf } = await import('../src/services/export-pdf.js');
-const { bidiRuns, mirrorBrackets } = await import('../src/services/bidi.js');
+const { bidiRuns, mirrorBrackets, resolveLevels } = await import('../src/services/bidi.js');
 const { auditReportPayload } = await import('../src/services/assurance-records.js');
 const { managementReviewInputs, internalAuditPlan } = await import('../src/services/management-reports.js');
 
@@ -107,4 +107,23 @@ test('an Arabic line is cut into runs as the bidirectional algorithm reads it', 
   assert.deepEqual(runs('آخر ١٢ كلمة'), ['R:آخر ', 'L:١٢', 'R: كلمة']);
   assert.deepEqual(runs('بنسبة 50% فقط'), ['R:بنسبة ', 'L:50%', 'R: فقط']);
   assert.equal(mirrorBrackets('(كلمة) [مرجع]'), ')كلمة( ]مرجع[');
+  // A bracket pair takes the direction of the sentence around it (UAX #9
+  // N0): an English term in brackets, then a citation, are two English runs
+  // inside the Arabic, not one run from "OT/ICS" to the reference.
+  assert.deepEqual(runs('الصناعي (OT/ICS). [NCA-OTCC 2-4-1-3]'),
+    ['R:الصناعي (', 'L:OT/ICS', 'R:). [', 'L:NCA-OTCC 2-4-1-3', 'R:]']);
+  // A left-to-right mark keeps a closing quotation mark with its term.
+  assert.deepEqual(runs('السلامة (Safety Systems “SIS”\u200E) منطقياً'),
+    ['R:السلامة (', 'L:Safety Systems “SIS”\u200E', 'R:) منطقياً']);
+});
+
+test('an Arabic paragraph is resolved whole before it is broken into lines', () => {
+  // A line that begins inside an English reference list keeps reading left
+  // to right: the levels come from the paragraph, not from the line.
+  const text = 'مدة الوصول. [NCA-OTCC 2-2; NCA-OTCC 2-4-1-3; ISO-27001 A.6.7]';
+  const levels = resolveLevels(text);
+  const at = (s) => levels[[...text].indexOf(s[0], [...text].join('').indexOf(s))];
+  assert.equal(at('2-4-1-3'), 2, 'the reference inside the list is left to right');
+  assert.equal(levels[[...text].length - 1], 1, 'the closing bracket belongs to the Arabic');
+  assert.equal(at(';'), 2, 'separators inside the list stay in the list');
 });

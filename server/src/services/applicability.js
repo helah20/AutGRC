@@ -125,12 +125,21 @@ export function evaluateApplicability(stored, org) {
 /**
  * The applicability a shipped catalogue row carries, from what its
  * publication states: DCC by classification level, CCC by provider (P) or
- * tenant (T) in the reference itself, NCNICC by entity category.
+ * tenant (T) in the reference itself, NCNICC by entity category, OTCC by
+ * facility level.
  */
 export function shippedApplicability(code, ref, extra) {
   if (extra?.levels) return { basis: 'data_classification', levels: Object.fromEntries(extra.levels.map((l) => [l, true])) };
   if (extra?.categoryA || extra?.categoryB) {
     return { basis: 'entity_category', levels: { A: extra.categoryA || 'mandatory', B: extra.categoryB || 'recommended' } };
+  }
+  // OTCC by facility level. A control the publication sets for all three
+  // levels with no frequency of its own binds every facility, so it carries
+  // no scoping, as a DCC control set for every classification would not.
+  if (extra?.facility) {
+    const levels = Array.isArray(extra.facility) ? Object.fromEntries(extra.facility.map((l) => [l, true])) : extra.facility;
+    const all = BASES.facility_level.every((l) => levels[l] === true);
+    return all ? null : { basis: 'facility_level', levels };
   }
   const cloud = code === 'NCA-CCC' && /-([PT])-/.exec(ref);
   if (cloud) return { basis: 'cloud_role', levels: { [cloud[1] === 'P' ? 'CSP' : 'CST']: true } };
