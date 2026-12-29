@@ -37,7 +37,7 @@ function classificationLabel(t, value) {
 export default function DocumentDetail() {
   const labels = useLabels();
   const hint = useHint();
-  const { t, language, isRtl } = useI18n();
+  const { t, language } = useI18n();
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
@@ -634,16 +634,20 @@ export default function DocumentDetail() {
                 <h3 style={{ marginBottom: 4 }}>{data.flow.title}</h3>
                 <p className="muted small">{t('documentDetail.swimlaneCaption')}</p>
               </div>
+              {/* The flow belongs to the document: its branch labels and its
+                  direction follow the language the document was approved in,
+                  not the language the reader happens to be using. */}
               <FlowDiagram
                 steps={data.flow.steps}
                 lanes={data.flow.lanes}
                 rows={data.flow.rows}
                 params={params}
-                rtl={isRtl}
+                rtl={doc.language === 'ar'}
+                language={doc.language}
               />
               <div>
                 <h4 style={{ marginBottom: 8 }}>{t('documentDetail.decisionPoints')}</h4>
-                <DecisionList steps={data.flow.steps} params={params} />
+                <DecisionList steps={data.flow.steps} params={params} language={doc.language} />
               </div>
             </div>
           </div>

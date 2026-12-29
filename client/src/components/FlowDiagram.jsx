@@ -15,7 +15,7 @@
  * here only for a document generated before that was carried.
  */
 
-import { useT } from '../i18n/index.jsx';
+import { translatorFor } from '../i18n/index.jsx';
 
 const PAD = 12;
 const HEAD_W = 128;          // lane name column, at the reading start
@@ -46,8 +46,12 @@ function lines(text, max, count = 2) {
   return out;
 }
 
-export default function FlowDiagram({ steps, lanes, rows, params = {}, rtl = false }) {
-  const t = useT();
+export default function FlowDiagram({ steps, lanes, rows, params = {}, rtl = false, language }) {
+  // The words this diagram supplies around the document's own text — the
+  // branch labels and the terminators — belong to the document. An Arabic
+  // Procedure opened with an English interface was drawing "Yes", "No" and
+  // "Start" into Arabic decisions.
+  const t = translatorFor(language);
   const resolve = (text) => String(text || '').replace(/\{\{(\w+)\}\}/g, (m, k) => params[k] ?? m);
   const layout = laneLayout({ steps, lanes, rows, resolve });
   if (!layout) return null;
@@ -242,8 +246,8 @@ function truncate(text, max) {
 }
 
 /** Decision points listed in full beneath the diagram. */
-export function DecisionList({ steps, params = {} }) {
-  const t = useT();
+export function DecisionList({ steps, params = {}, language }) {
+  const t = translatorFor(language);
   const resolve = (text) => String(text || '').replace(/\{\{(\w+)\}\}/g, (m, k) => params[k] ?? m);
   const decisions = steps.map((s, i) => ({ ...s, no: i + 1 })).filter((s) => s.decision);
   if (!decisions.length) return null;
