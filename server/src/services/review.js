@@ -916,7 +916,7 @@ export function checkPolicyDesign({ doc, sections }) {
         title: `${code} is cited only by its headings`,
         detail: `The Policy statements cite ${code} at subdomain level, so a reviewer cannot trace any statement to a ${code} control.`,
         location: 'Policy Statements',
-        recommendation: 'Regenerate the Policy so that each statement cites, and quotes, the controls it implements.',
+        recommendation: 'Regenerate the Policy so that each statement cites the controls it implements; their text is quoted in the Standard.',
         evidence: fixAt(doc, 'edit_section', { sectionKey: 'statements' }, { framework: code })
       }));
     }

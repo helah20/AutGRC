@@ -58,8 +58,8 @@ test('the policy states the account requirements a reviewer looks for', () => {
   ]) assert.match(statements, expected);
 });
 
-test('each clause cites the OSMACC controls it implements, in the publisher\'s words', () => {
-  const statements = policy(adopted).sections.find((s) => s.key === 'statements').body;
+test('each Standard requirement quotes the OSMACC controls it implements, in the publisher\'s words', () => {
+  const statements = previewPackage({ domainKey: 'social_media_security', docTypes: ['standard'], frameworkCodes: adopted, org, language: 'en' }).documents[0].sections.find((s) => s.key === 'mandatory').body;
   assert.match(statements, /NCA-OSMACC 2-2-1-5/);
   assert.match(statements, /class="subclause[^"]*"><span class="clause-ref">[\d.]+<\/span> Using multi-factor authentication for organization’s social media accounts logins\./);
 });
@@ -131,8 +131,8 @@ test('the quality engine flags a policy made before these rules', async () => {
 });
 
 test('an Arabic policy quotes the ECC in its Arabic wording', () => {
-  const doc = previewPackage({ domainKey: 'iam', docTypes: ['policy'], frameworkCodes: ['NCA-ECC'], org, language: 'ar' }).documents[0];
-  const statements = doc.sections.find((s) => s.key === 'statements').body;
+  const doc = previewPackage({ domainKey: 'iam', docTypes: ['standard'], frameworkCodes: ['NCA-ECC'], org, language: 'ar' }).documents[0];
+  const statements = doc.sections.find((s) => s.key === 'mandatory').body;
   assert.match(statements, /التحقق من الهوية أحادي العنصر \(Single-factor authentication\)[^<]*<span class="clause-source">\u200F\[NCA-ECC 2-2-3-1\]\u200F/);
   assert.doesNotMatch(statements, /data-callout="note"/, 'no ECC control is left in English');
 });
@@ -148,8 +148,8 @@ test('every ECC control carries Arabic text, and the two renumbered ones carry t
 test('the NCNICC category decides which controls a policy states as recommended', () => {
   const statements = (category) => previewPackage({
     // NCNICC is published in Arabic only, so it is quoted in the Arabic policy.
-    domainKey: 'iam', docTypes: ['policy'], frameworkCodes: ['NCA-NCNICC'], org: { ...org, ncnicc_category: category }, language: 'ar'
-  }).documents[0].sections.find((s) => s.key === 'statements').body;
+    domainKey: 'iam', docTypes: ['standard'], frameworkCodes: ['NCA-NCNICC'], org: { ...org, ncnicc_category: category }, language: 'ar'
+  }).documents[0].sections.find((s) => s.key === 'mandatory').body;
   assert.match(statements('B'), /موصى به، وليس ملزماً، للفئة \(ب\)/);
   assert.doesNotMatch(statements('A'), /موصى به، وليس ملزماً/);
   assert.match(statements(null), /حدّد فئة الجهة في ملف المنظمة/);
@@ -157,8 +157,8 @@ test('the NCNICC category decides which controls a policy states as recommended'
 
 test('a cloud tenant\'s policy does not quote the provider controls', () => {
   const body = previewPackage({
-    domainKey: 'cloud_security', docTypes: ['policy'], frameworkCodes: ['NCA-CCC'], org: { ...org, cloud_roles: ['CST'] }, language: 'en'
-  }).documents[0].sections.find((s) => s.key === 'statements').body;
+    domainKey: 'cloud_security', docTypes: ['standard'], frameworkCodes: ['NCA-CCC'], org: { ...org, cloud_roles: ['CST'] }, language: 'en'
+  }).documents[0].sections.find((s) => s.key === 'mandatory').body;
   assert.doesNotMatch(body, /class="subclause">[^]*?\[NCA-CCC \d-\d+-P-/);
   assert.match(body, /\[NCA-CCC \d-\d+-T-/);
   assert.match(body, /Cloud controls for the other party are not quoted/);
@@ -199,22 +199,22 @@ test('the quality engine holds a Standard and a Procedure to the reviewer\'s rul
 });
 
 test('a quoted control that introduces subcontrols numbers them beneath it, under the clause that cites it most directly', () => {
-  const doc = previewPackage({ domainKey: 'third_party', docTypes: ['policy'], frameworkCodes: ['NCA-ECC'], org, language: 'en' }).documents[0];
-  const body = doc.sections.find((s) => s.key === 'statements').body;
+  const doc = previewPackage({ domainKey: 'third_party', docTypes: ['standard'], frameworkCodes: ['NCA-ECC'], org, language: 'en' }).documents[0];
+  const body = doc.sections.find((s) => s.key === 'mandatory').body;
   const number = (ref) => {
     const m = body.match(new RegExp(`<span class="clause-ref">([\\d.]+)</span>(?:(?!<li).)*?\\[NCA-ECC ${ref}\\]`, 's'));
     assert.ok(m, `NCA-ECC ${ref} is quoted`);
     return m[1];
   };
   const lead = number('4-1-2');
-  assert.match(lead, /^4\.\d+\.\d+$/);
+  assert.match(lead, /^3\.\d+\.\d+$/);
   for (const sub of ['4-1-2-1', '4-1-2-2', '4-1-2-3']) {
     assert.ok(number(sub).startsWith(`${lead}.`), `${sub} sits beneath 4-1-2 (${lead})`);
   }
   assert.match(body, /class="subclause subclause-deep"/);
   // ECC 4-1-1 is about contract requirements: it is quoted under the contract
   // clause, not under supplier classification.
-  const contracts = doc.sections.find((s) => s.key === 'statements').body.match(/<span class="clause-ref">(4\.\d+)<\/span> <strong>Contractual security requirements/);
+  const contracts = doc.sections.find((s) => s.key === 'mandatory').body.match(/<span class="clause-ref">(3\.\d+)<\/span> <strong>Contractual security requirements/);
   assert.ok(contracts);
   assert.ok(number('4-1-1').startsWith(`${contracts[1]}.`));
 });
@@ -251,8 +251,8 @@ test('the Vulnerability Management Policy defines its terms and leaves testing a
 });
 
 test('the Patch Management Policy quotes only the patch item of ECC 2-3-3', () => {
-  const [doc] = previewPackage({ domainKey: 'patch_management', docTypes: ['policy'], frameworkCodes: ['NCA-ECC', 'ISO-27001'], org, language: 'ar' }).documents;
-  const statements = doc.sections.find((s) => s.key === 'statements').body;
+  const [doc] = previewPackage({ domainKey: 'patch_management', docTypes: ['standard'], frameworkCodes: ['NCA-ECC', 'ISO-27001'], org, language: 'ar' }).documents;
+  const statements = doc.sections.find((s) => s.key === 'mandatory').body;
   // The lead-in is kept with the one subcontrol cited; malware protection,
   // removable media and clock synchronisation belong to other policies.
   assert.match(statements, /NCA-ECC 2-3-3-3/);
@@ -261,28 +261,28 @@ test('the Patch Management Policy quotes only the patch item of ECC 2-3-3', () =
 });
 
 test('the Penetration Testing Policy quotes the ECC penetration testing controls', () => {
-  const [doc] = previewPackage({ domainKey: 'penetration_testing', docTypes: ['policy'], frameworkCodes: ['NCA-ECC', 'ISO-27001'], org, language: 'ar' }).documents;
-  const statements = doc.sections.find((s) => s.key === 'statements').body;
+  const [doc] = previewPackage({ domainKey: 'penetration_testing', docTypes: ['standard'], frameworkCodes: ['NCA-ECC', 'ISO-27001'], org, language: 'ar' }).documents;
+  const statements = doc.sections.find((s) => s.key === 'mandatory').body;
   assert.match(statements, /NCA-ECC 2-11-3-1/);
   const scope = doc.sections.find((s) => s.key === 'scope').body;
   assert.match(scope, /قواعد الاشتباك/);
 });
 
 test('an Arabic citation and a quoted English term keep their direction', () => {
-  const doc = previewPackage({ domainKey: 'ot_security', docTypes: ['policy'], frameworkCodes: ['NCA-OTCC'], org, language: 'ar' }).documents[0];
-  const statements = doc.sections.find((s) => s.key === 'statements').body;
+  const doc = previewPackage({ domainKey: 'ot_security', docTypes: ['standard'], frameworkCodes: ['NCA-OTCC'], org, language: 'ar' }).documents[0];
+  const statements = doc.sections.find((s) => s.key === 'mandatory').body;
   // A citation is bounded by right-to-left marks, so "(OT/ICS)." before it
   // and the reference inside it are not read as one English run.
-  assert.match(statements, /\(OT\/ICS\)\. (<em[^>]*>[^<]*<\/em> )?<span class="clause-source">\u200F\[NCA-OTCC 2-4-1-5\]\u200F/);
+  assert.match(statements, /\(OT\/ICS\)\.(?: <em[^>]*>[^<]*<\/em>)? <span class="clause-source">\u200F\[NCA-OTCC 2-4-1-5\]\u200F/);
   // A closing quotation mark after an English term stays after it.
   assert.match(statements, /Safety Instrumented Systems “SIS”\u200E\)/);
-  const en = previewPackage({ domainKey: 'ot_security', docTypes: ['policy'], frameworkCodes: ['NCA-OTCC'], org, language: 'en' }).documents[0];
-  assert.doesNotMatch(en.sections.find((s) => s.key === 'statements').body, /[\u200E\u200F]/, 'no marks in an English policy');
+  const en = previewPackage({ domainKey: 'ot_security', docTypes: ['standard'], frameworkCodes: ['NCA-OTCC'], org, language: 'en' }).documents[0];
+  assert.doesNotMatch(en.sections.find((s) => s.key === 'mandatory').body, /[\u200E\u200F]/, 'no marks in an English policy');
 });
 
 test('an OT/ICS policy quotes network controls under segmentation, and states facility levels', () => {
-  const doc = previewPackage({ domainKey: 'ot_security', docTypes: ['policy'], frameworkCodes: ['NCA-OTCC'], org, language: 'ar' }).documents[0];
-  const statements = doc.sections.find((s) => s.key === 'statements').body;
+  const doc = previewPackage({ domainKey: 'ot_security', docTypes: ['standard'], frameworkCodes: ['NCA-OTCC'], org, language: 'ar' }).documents[0];
+  const statements = doc.sections.find((s) => s.key === 'mandatory').body;
   // Each quoted subclause is numbered beneath the clause that owns it.
   const clauseOf = (ref) => {
     const i = statements.indexOf(`[NCA-OTCC ${ref}]`);
@@ -298,8 +298,19 @@ test('an OT/ICS policy quotes network controls under segmentation, and states fa
   // policy says so beside the control.
   assert.match(statements, /\(ينطبق على م1\)<\/em> <span class="clause-source">\u200F\[NCA-OTCC 2-4-1-2\]/);
   assert.match(statements, /م1: كل 3 أشهر؛ م2: كل 6 أشهر؛ م3: كل 12 شهراً/);
-  const l1 = previewPackage({ domainKey: 'ot_security', docTypes: ['policy'], frameworkCodes: ['NCA-OTCC'], org: { ...org, ot_facility_level: 'L1' }, language: 'ar' })
-    .documents[0].sections.find((s) => s.key === 'statements').body;
+  const l1 = previewPackage({ domainKey: 'ot_security', docTypes: ['standard'], frameworkCodes: ['NCA-OTCC'], org: { ...org, ot_facility_level: 'L1' }, language: 'ar' })
+    .documents[0].sections.find((s) => s.key === 'mandatory').body;
   assert.match(l1, /لمستوى المرفق م1: كل 3 أشهر/);
   assert.doesNotMatch(l1, /ينطبق على م1\)/, 'a control for the organisation\'s own level needs no note');
+});
+
+test('a Policy states the organisation\'s own commitments and leaves the official text to the Standard', () => {
+  for (const language of ['en', 'ar']) {
+    const [doc] = previewPackage({ domainKey: 'ot_security', docTypes: ['policy'], frameworkCodes: ['NCA-OTCC', 'NCA-ECC'], org, language }).documents;
+    const statements = doc.sections.find((s) => s.key === 'statements').body;
+    assert.doesNotMatch(statements, /class="subclause/, `${language}: no regulatory text under the Policy statements`);
+    assert.match(statements, /NCA-OTCC [^;\]]*\b2-4-1\b/, `${language}: the statements still cite the controls`);
+    assert.doesNotMatch(statements, /2-4-1-\d/, `${language}: at main-control level`);
+    assert.match(statements, language === 'ar' ? /يَرِد النص الرسمي لكل ضابط/ : /official text of each cited regulatory control/);
+  }
 });

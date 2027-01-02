@@ -224,29 +224,29 @@ test('a file holding several publications imports only the one asked for', async
   assert.equal(row.statement_ar, 'النص العربي للضابط 1-1-1.');
 });
 
-test('a Policy quotes the imported regulatory text under the clause that cites it', async () => {
+test('a Standard quotes the imported regulatory text under the requirement that cites it', async () => {
   const { previewPackage } = await import('../src/services/generator.js');
   const build = (language) => previewPackage({
-    domainKey: 'governance', docTypes: ['policy'], frameworkCodes: ['NCA-ECC', 'NCA-CSCC'],
+    domainKey: 'governance', docTypes: ['standard'], frameworkCodes: ['NCA-ECC', 'NCA-CSCC'],
     org: { org_name: 'Test Org' }, language
-  }).documents[0].sections.find((s) => s.key === 'statements').body;
+  }).documents[0].sections.find((s) => s.key === 'mandatory').body;
 
   const en = build('en');
-  assert.match(en, /clause-ref">4\.1</, 'the clauses are numbered by the section that holds them');
-  assert.match(en, /class="subclause"><span class="clause-ref">4\.\d+\.\d+<\/span> The CSCC wording of control 1-1-1\./);
+  assert.match(en, /clause-ref">3\.1</, 'the clauses are numbered by the section that holds them');
+  assert.match(en, /class="subclause"><span class="clause-ref">3\.\d+\.\d+<\/span> The CSCC wording of control 1-1-1\./);
   assert.match(en, /NCA-CSCC 1-4-1-1/, 'a subcontrol is quoted beneath its control');
   assert.equal((en.match(/NCA-CSCC 1-4-1\]/g) || []).length, 1, 'a control cited by two clauses is quoted once');
   // The GDPR is held as article references only, so its articles are listed
   // rather than quoted.
   const gdpr = previewPackage({
-    domainKey: 'data_protection', docTypes: ['policy'], frameworkCodes: ['NCA-DCC', 'EU-GDPR'],
+    domainKey: 'data_protection', docTypes: ['standard'], frameworkCodes: ['NCA-DCC', 'EU-GDPR'],
     org: { org_name: 'Test Org' }, language: 'en'
-  }).documents[0].sections.find((s) => s.key === 'statements').body;
+  }).documents[0].sections.find((s) => s.key === 'mandatory').body;
   assert.match(gdpr, /data-callout="warn"[\s\S]*EU-GDPR Art\.5/, 'controls held only by reference are listed, not paraphrased');
   assert.match(gdpr, /class="subclause">[\s\S]*NCA-DCC 2-4-1-2/, 'DCC controls are quoted');
   assert.doesNotMatch(en, /An ECC control that belongs to another framework/);
 
   const ar = build('ar');
-  assert.match(ar, /النص العربي للضابط 1-1-1\./, 'an Arabic Policy quotes the Arabic text where it was imported');
+  assert.match(ar, /النص العربي للضابط 1-1-1\./, 'an Arabic Standard quotes the Arabic text where it was imported');
   assert.match(ar, /data-callout="note"/, 'and says which controls it holds in English only');
 });

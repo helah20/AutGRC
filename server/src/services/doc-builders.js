@@ -66,6 +66,33 @@ function refLabel(list) {
 }
 
 /**
+ * The bracket after a Policy statement: each source once, its controls at
+ * main-control level (NCA-OTCC 2-4-1, not each of its sixteen subcontrols),
+ * and a subdomain dropped where one of its controls is cited. The Standard
+ * cites, and quotes, every subcontrol; the Policy only has to say which
+ * controls a statement answers to.
+ */
+function policyRefLabel(list) {
+  if (!list.length) return '—';
+  const mainControl = (r) => {
+    const parts = String(r).split('-');
+    if (!/^\d/.test(r) || parts.length < 3) return r;
+    return parts.slice(0, /^[A-Z]+$/.test(parts[2]) ? 4 : 3).join('-');
+  };
+  const byFramework = new Map();
+  for (const x of list) {
+    if (!byFramework.has(x.framework)) byFramework.set(x.framework, []);
+    const refs = byFramework.get(x.framework);
+    const r = mainControl(x.ref);
+    if (!refs.includes(r)) refs.push(r);
+  }
+  return [...byFramework].map(([code, refs]) => {
+    const kept = refs.filter((r) => !refs.some((o) => o !== r && o.startsWith(`${r}-`)));
+    return `${code} ${kept.join(', ')}`;
+  }).join('; ');
+}
+
+/**
  * The heading is translated here rather than at each of the forty call sites.
  * `activeT` is set for the duration of one synchronous build; the builders do
  * no I/O, so there is no interleaving to worry about, and the alternative —
@@ -336,57 +363,53 @@ function guideReferences(cited, model) {
 /** The section of a Policy that holds its statements, which numbers its clauses. */
 export const POLICY_STATEMENTS_SECTION = 4;
 
-export function buildPolicy({ model, params, org, frameworkCodes, frameworks, regulatory = {} }) {
-  const reqs = model.requirements;
-  // Each clause carries, beneath it, the regulatory controls it cites in the
-  // publisher's full wording (services/regulatory-text.js).
+/**
+ * The regulatory controls a requirement implements, quoted in the publisher's
+ * own words (services/regulatory-text.js), with the notes for those that
+ * cannot be quoted. They are set out in the Standard, beneath the requirement
+ * that implements them: the Policy states the organisation's own commitments
+ * and cites the controls by reference, so the regulator's voice and the
+ * organisation's are not mixed in one statement list.
+ */
+function regulatoryForRequirements(reqs, regulatory, org) {
   const assigned = assignRegulatory(reqs, regulatory, activeT.language);
-  const clauses = reqs.map((r, i) => ({
-    ref: `${POLICY_STATEMENTS_SECTION}.${i + 1}`,
-    text: resolveText(r.policy, params),
-    req: r,
-    regulatory: assigned[i]
-  }));
-  const quotedAll = clauses.flatMap((c) => c.regulatory.filter((x) => !x.missing && !x.arabicOnly && !otherCloudRole(x, org)));
-  const quoted = quotedAll.filter((x) => !x.englishOnly);
-  const otherRole = clauses.flatMap((c) => c.regulatory.filter((x) => otherCloudRole(x, org)));
-  const missing = clauses.flatMap((c) => c.regulatory.filter((x) => x.missing));
-  const arabicOnly = clauses.flatMap((c) => c.regulatory.filter((x) => x.arabicOnly));
+  const all = assigned.flat();
+  const quotedAll = all.filter((x) => !x.missing && !x.arabicOnly && !otherCloudRole(x, org));
   const englishOnly = quotedAll.filter((x) => x.englishOnly);
+  const otherRole = all.filter((x) => otherCloudRole(x, org));
+  const missing = all.filter((x) => x.missing);
+  const arabicOnly = all.filter((x) => x.arabicOnly);
+  const shownFor = (i) => assigned[i].filter((x) => !x.missing && !x.arabicOnly && !x.englishOnly && !otherCloudRole(x, org));
 
-  const statementsBody = `<ol class="clause-list">${clauses
-    .map((c) => {
-      const own = `<li><span class="clause-ref">${escapeHtml(c.ref)}</span> <strong>${escapeHtml(c.req.title)}.</strong> `
-        + `${escapeHtml(bidiText(c.text))} `
-        + `<span class="clause-source">${citation(escapeHtml(refLabel(applicableRefs(c.req, frameworkCodes))))}</span></li>`;
-      // A control whose Arabic text is not held is cited in the bracket after
-      // the statement and listed once in the note below the statements; a
-      // line under every clause saying so only repeated the note.
-      // A subcontrol is numbered beneath the control that introduces it
-      // (4.2.1.1), so the control's lead-in reads into its own items.
-      const shown = c.regulatory.filter((x) => !x.missing && !x.arabicOnly && !x.englishOnly && !otherCloudRole(x, org));
-      const numbers = new Map();
-      const counters = new Map();
-      const subs = shown.map((x) => {
-        const parentKey = x.parent && numbers.has(`${x.framework} ${x.parent}`) ? `${x.framework} ${x.parent}` : null;
-        const base = parentKey ? numbers.get(parentKey) : c.ref;
-        const n = (counters.get(base) || 0) + 1;
-        counters.set(base, n);
-        const number = `${base}.${n}`;
-        numbers.set(`${x.framework} ${x.ref}`, number);
-        const depth = number.split('.').length - c.ref.split('.').length;
-        const scope = applicabilityNote(x.applicability, org);
-        return `<li class="${depth > 1 ? 'subclause subclause-deep' : 'subclause'}"><span class="clause-ref">${escapeHtml(number)}</span> `
-          + `${escapeHtml(bidiText(x.text))}${scope ? ` <em class="clause-scope">(${escapeHtml(scope)})</em>` : ''} <span class="clause-source">${citation(escapeHtml(`${x.framework} ${x.ref}`))}</span></li>`;
-      });
-      return own + subs.join('');
-    })
-    .join('')}</ol>`;
+  // A subcontrol is numbered beneath the control that introduces it, so the
+  // control's lead-in reads into its own items.
+  // Numbered on from the requirement's own clauses (start), so a quoted
+  // control is cited by a number of its own in the Standard.
+  const quotedList = (i, base, start = 0) => {
+    const shown = shownFor(i);
+    if (!shown.length) return '';
+    const numbers = new Map();
+    const counters = new Map([[base, start]]);
+    const items = shown.map((x) => {
+      const parentKey = x.parent && numbers.has(`${x.framework} ${x.parent}`) ? `${x.framework} ${x.parent}` : null;
+      const at = parentKey ? numbers.get(parentKey) : base;
+      const n = (counters.get(at) || 0) + 1;
+      counters.set(at, n);
+      const number = `${at}.${n}`;
+      numbers.set(`${x.framework} ${x.ref}`, number);
+      const depth = number.split('.').length - base.split('.').length;
+      const scope = applicabilityNote(x.applicability, org);
+      return `<li class="${depth > 1 ? 'subclause subclause-deep' : 'subclause'}"><span class="clause-ref">${escapeHtml(number)}</span> `
+        + `${escapeHtml(bidiText(x.text))}${scope ? ` <em class="clause-scope">(${escapeHtml(scope)})</em>` : ''} <span class="clause-source">${citation(escapeHtml(`${x.framework} ${x.ref}`))}</span></li>`;
+    });
+    return `<p class="regulatory-lead">${escapeHtml(TP('standard.regulatoryUnder', 'Regulatory controls implemented by this requirement, as published:'))}</p>`
+      + `<ol class="clause-list regulatory-list">${items.join('')}</ol>`;
+  };
 
-  const regulatoryNotes = [
+  const notes = [
     englishOnly.length
       ? h.callout('note', TP('policy.englishOnlyTitle', 'Regulatory text held in English only'),
-        TP('policy.englishOnlyBody',
+        TP('standard.englishOnlyBody',
           `${englishOnly.length} regulatory control(s) are cited by reference only because the publisher's Arabic text has not been imported; their official wording is in the English edition and the publisher's source: ${englishOnly.map((x) => `${x.framework} ${x.ref}`).join(', ')}.`,
           { count: englishOnly.length, list: englishOnly.map((x) => `${x.framework} ${x.ref}`).join('، ') }))
       : '',
@@ -398,17 +421,36 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
       : '',
     arabicOnly.length
       ? h.callout('note', TP('policy.arabicOnlyTitle', 'Regulatory text published in Arabic only'),
-        TP('policy.arabicOnlyBody',
-          `${arabicOnly.length} cited regulatory control(s) are published by the regulator in Arabic only and are quoted in full in the Arabic edition of this Policy: ${arabicOnly.map((x) => `${x.framework} ${x.ref}`).join(', ')}.`,
+        TP('standard.arabicOnlyBody',
+          `${arabicOnly.length} cited regulatory control(s) are published by the regulator in Arabic only and are quoted in full in the Arabic edition of this Standard: ${arabicOnly.map((x) => `${x.framework} ${x.ref}`).join(', ')}.`,
           { count: arabicOnly.length, list: arabicOnly.map((x) => `${x.framework} ${x.ref}`).join('، ') }))
       : '',
     missing.length
       ? h.callout('warn', TP('policy.missingTitle', 'Regulatory controls cited without their text'),
-        TP('policy.missingBody',
-          `${missing.length} cited regulatory control(s) are not quoted because the catalogue holds only their reference: ${missing.map((x) => `${x.framework} ${x.ref}`).join(', ')}. Import the official publication under Frameworks and regenerate this Policy to include them in full.`,
+        TP('standard.missingBody',
+          `${missing.length} cited regulatory control(s) are not quoted because the catalogue holds only their reference: ${missing.map((x) => `${x.framework} ${x.ref}`).join(', ')}. Import the official publication under Frameworks and regenerate this Standard to include them in full.`,
           { count: missing.length, list: missing.map((x) => `${x.framework} ${x.ref}`).join('، ') }))
       : ''
   ];
+  return { quotedList, notes, anyQuoted: quotedAll.some((x) => !x.englishOnly) };
+}
+
+export function buildPolicy({ model, params, org, frameworkCodes, frameworks }) {
+  const reqs = model.requirements;
+  const clauses = reqs.map((r, i) => ({
+    ref: `${POLICY_STATEMENTS_SECTION}.${i + 1}`,
+    text: resolveText(r.policy, params),
+    req: r
+  }));
+
+  // The organisation's own statements, each citing the controls it
+  // implements. Their official text is in the Standard (see
+  // regulatoryForRequirements).
+  const statementsBody = `<ol class="clause-list">${clauses
+    .map((c) => `<li><span class="clause-ref">${escapeHtml(c.ref)}</span> <strong>${escapeHtml(c.req.title)}.</strong> `
+      + `${escapeHtml(bidiText(c.text))} `
+      + `<span class="clause-source">${citation(escapeHtml(policyRefLabel(applicableRefs(c.req, frameworkCodes))))}</span></li>`)
+    .join('')}</ol>`;
 
   // The sources this Policy cites. An adopted framework this domain never
   // refers to (CSCC in a social media policy) adds nothing a reader can act on.
@@ -455,11 +497,10 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
       section('statements', 'Policy Statements',
         joinBlocks(
           h.p(TP('policy.statementsLead', 'The following statements are mandatory. The bracketed reference after each statement identifies the authoritative source requirement it addresses.')),
-          quoted.length
-            ? h.p(TP('policy.regulatoryLead', `Beneath each statement, the legislative and regulatory controls it implements are set out in full, in the publisher's own words, and are mandatory as written; a subcontrol is numbered beneath the control that introduces it. Where a quoted control refers to "the organization", it means ${params.orgName}.`, { org: params.orgName }))
-            : '',
           statementsBody,
-          ...regulatoryNotes
+          h.p(TP('policy.regulatoryInStandard',
+            `The official text of each cited regulatory control, in the publisher's own words, is set out in the ${docTitle(model, 'Standard')} beneath the requirement that implements it, and is mandatory as written.`,
+            { standard: docTitle(model, 'Standard') }))
         ), P.POLICY, reqs.flatMap((r) => refsForRequirement(model.key, r, frameworkCodes))),
 
       // One section for who does what: the document roles (named the same way
@@ -495,7 +536,7 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
             cited.map((f) => [
               sourceLabel(f),
               sourceType(f),
-              refLabel(reqs.flatMap((r) => applicableRefs(r, [f.code])))
+              policyRefLabel(reqs.flatMap((r) => applicableRefs(r, [f.code])))
             ])),
           unadopted.length
             ? h.callout('warn', TP('compliance.principalTitle', 'The regulation written for this domain is not adopted'),
@@ -563,8 +604,9 @@ export function buildPolicy({ model, params, org, frameworkCodes, frameworks, re
 
 // ------------------------------------------------------------ standard -----
 
-export function buildStandard({ model, params, frameworkCodes, frameworks }) {
+export function buildStandard({ model, params, org, frameworkCodes, frameworks, regulatory = {} }) {
   const reqs = model.requirements;
+  const reg = regulatoryForRequirements(reqs, regulatory, org);
   const mandatory = reqs.map((r, i) => ({
     ref: `3.${i + 1}`,
     title: r.title,
@@ -597,7 +639,8 @@ export function buildStandard({ model, params, frameworkCodes, frameworks }) {
           + `${escapeHtml(resolveText(clause.text, params))} `
           + `<span class="clause-owner">${escapeHtml(TP('mandatory.colAccountable', 'Accountable'))}: `
           + `${escapeHtml(clause.owner ? RN(clause.owner) : TP('mandatory.unassigned', 'Not yet assigned'))}</span></li>`)
-        .join('')}</ol>`
+        .join('')}</ol>`,
+      reg.quotedList(mandatory.indexOf(c), c.ref, Math.max(0, ...c.req.clauses.map((x) => Number(x.n) || 0)))
     ))
     .join('\n');
 
@@ -635,7 +678,13 @@ export function buildStandard({ model, params, frameworkCodes, frameworks }) {
         ), P.STANDARD, []),
 
       section('mandatory', 'Mandatory Requirements',
-        mandatoryBody, P.STANDARD,
+        joinBlocks(
+          reg.anyQuoted
+            ? h.p(TP('standard.regulatoryLead', `Beneath each requirement, the legislative and regulatory controls it implements are set out in full, in the publisher's own words, and are mandatory as written; a subcontrol is numbered beneath the control that introduces it. Where a quoted control refers to "the organization", it means ${params.orgName}.`, { org: params.orgName }))
+            : '',
+          mandatoryBody,
+          ...reg.notes
+        ), P.STANDARD,
         reqs.flatMap((r) => refsForRequirement(model.key, r, frameworkCodes))),
 
       section('parameters', 'Defined Values',
@@ -697,7 +746,7 @@ export function buildStandard({ model, params, frameworkCodes, frameworks }) {
         joinBlocks(
           h.p(TP('standard.complianceLead', 'This Standard supports compliance with the following authoritative sources:')),
           h.table([T('Source'), TP('compliance.colRequirements', 'Referenced requirements')],
-            frameworks.map((f) => [fwName(f), refLabel(reqs.flatMap((r) => applicableRefs(r, [f.code])))])),
+            frameworks.map((f) => [fwName(f), policyRefLabel(reqs.flatMap((r) => applicableRefs(r, [f.code])))])),
           h.p(TP('standard.nonCompliance', 'Non-compliance identified through testing or audit shall be recorded as a finding, risk-rated and tracked to closure.'))
         ), P.FRAMEWORK, [])
     ]
