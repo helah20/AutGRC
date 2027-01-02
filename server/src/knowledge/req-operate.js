@@ -333,7 +333,7 @@ export const OPERATE_DOMAINS = {
       'Prioritise remediation by exploitability and business impact, not by scanner score alone.',
       'Remediate within defined, risk-based timeframes and verify closure.'
     ],
-    parameters: {
+    parameters: { vmReviewFrequency: "annually",
       criticalRemediationSla: '15 days',
       highRemediationSla: '30 days',
       mediumRemediationSla: '90 days',
@@ -359,7 +359,7 @@ export const OPERATE_DOMAINS = {
         risk: 'Vulnerability handling is inconsistent and unmeasurable, so exposure cannot be demonstrated to be under control.',
         riskRating: 'high',
         evidence: ['Approved vulnerability management process document', 'Severity model and remediation service levels', 'Scope statement covering asset classes'],
-        refs: { 'NCA-ECC': ['2-10-1', '2-10-3', '2-10-2', '2-10-4', '2-10-3-5'], 'ISO-27001': ['A.8.8'], 'CIS-V8': ['7.1'], 'NIST-800-53': ['RA-5'], 'SAMA-CSF': ['3.17'], 'NCA-NCNICC': ['2-10-2', '2-10-3'], 'PCI-DSS': ['11'], 'NCA-OTCC': ['2-9-2'] } },
+        refs: { 'NCA-ECC': ['2-10-1', '2-10-3', '2-10-2', '2-10-3-5'], 'ISO-27001': ['A.8.8'], 'CIS-V8': ['7.1'], 'NIST-800-53': ['RA-5'], 'SAMA-CSF': ['3.17'], 'NCA-NCNICC': ['2-10-2', '2-10-3'], 'PCI-DSS': ['11'], 'NCA-OTCC': ['2-9-2'] } },
       { key: 'vuln_scanning', title: 'Vulnerability discovery and scanning',
         policy: 'All in-scope assets shall be scanned regularly with automated tools to identify technical vulnerabilities, at frequencies set in the Vulnerability Management Standard according to each system\'s type, classification and exposure, including internet-facing systems, critical systems and systems used for remote access. An asset that cannot be scanned shall be recorded with the reason, and its exposure assessed by an alternative method.',
         standard: 'Internal scanning shall run {{internalScanFrequency}}, external perimeter scanning {{externalScanFrequency}}, and authenticated scanning {{authenticatedScanFrequency}}. Scan coverage shall reach {{scanCoverageTarget}}, reconciled against the asset inventory. Critical systems and systems that provide remote access shall be included in every internal and external scan cycle. Assets excluded from scanning shall be recorded with justification and a compensating control, and their exposure assessed by an alternative method such as configuration review.',
@@ -438,7 +438,17 @@ export const OPERATE_DOMAINS = {
         risk: 'Management is unaware of accumulating exposure and does not release the resources needed to reduce it.',
         riskRating: 'medium',
         evidence: ['Monthly vulnerability reports', 'Steering Committee minutes recording the vulnerability position', 'Escalation records for overdue findings'],
-        refs: { 'NCA-ECC': ['2-10-3', '1-8'], 'ISO-27001': ['9.1'], 'NIST-800-53': ['RA-5'] } }
+        refs: { 'NCA-ECC': ['2-10-3', '1-8'], 'ISO-27001': ['9.1'], 'NIST-800-53': ['RA-5'] } },
+      { key: 'vm_review', title: 'Periodic review of vulnerability management',
+        policy: 'The implementation of the technical vulnerability management requirements shall be reviewed at least annually.',
+        standard: 'The vulnerability management process shall be reviewed {{vmReviewFrequency}} against this Standard, covering scan coverage against the asset register, the success rate of credentialed scanning, remediation performance against each service level, the age and justification of open exceptions, and whether the severity model still reflects the environment. Gaps shall be raised as findings with owners and dates. The review results shall be reported to the CISO.',
+        clauseOwners: ['grc_manager', 'grc_manager', 'grc_manager'],
+        guidance: 'Review what the controls produced over the cycle, not what the configuration says they should produce: the two part company quietly.',
+        controlName: 'Vulnerability management review', controlType: 'detective', controlNature: 'administrative',
+        frequency: '{{vmReviewFrequency}}', kpi: 'Vulnerability management review completed within the cycle (target: yes)',
+        risk: 'The process reports healthy numbers for the assets it reaches while the assets it never reached stay unexamined.', riskRating: 'medium',
+        evidence: ['Review report with findings', 'Finding records with owners and dates'],
+        refs: { 'NCA-ECC': ['2-10-4'], 'ISO-27001': ['A.5.36'], 'NIST-800-53': ['CA'] } }
     ],
     procedure: {
       purpose: 'To define how technical vulnerabilities are discovered, assessed, remediated and verified at {{orgName}}.',
@@ -471,7 +481,8 @@ export const OPERATE_DOMAINS = {
       { activity: 'Verify remediation by re-scan', phase: 'Assure', assign: { ciso: 'A', grc_manager: 'C', vuln_specialist: 'R', cyber_analyst: 'C', it_manager: 'I', system_owner: 'I', internal_auditor: 'C' } },
       { activity: 'Manage cloud service vulnerabilities with the provider', phase: 'Protect', assign: { ciso: 'A', grc_manager: 'I', vuln_specialist: 'C', cyber_analyst: 'I', it_manager: 'C', system_owner: 'R', internal_auditor: 'I' } },
       { activity: 'Report the vulnerability position to management', phase: 'Govern', assign: { ciso: 'A', grc_manager: 'R', vuln_specialist: 'C', cyber_analyst: 'I', it_manager: 'I', system_owner: 'I', internal_auditor: 'C' } },
-      { activity: 'Independently audit the vulnerability management process', phase: 'Assure', assign: { ciso: 'I', grc_manager: 'C', vuln_specialist: 'C', cyber_analyst: 'I', it_manager: 'I', system_owner: 'I', internal_auditor: 'R', head_internal_audit: 'A' } }
+      { activity: 'Independently audit the vulnerability management process', phase: 'Assure', assign: { ciso: 'I', grc_manager: 'C', vuln_specialist: 'C', cyber_analyst: 'I', it_manager: 'I', system_owner: 'I', internal_auditor: 'R', head_internal_audit: 'A' } },
+      { activity: 'Review the vulnerability management process against the Standard', phase: 'Assure', assign: { ciso: 'A', grc_manager: 'R', vuln_specialist: 'C', cyber_analyst: 'C', it_manager: 'I', system_owner: 'I', internal_auditor: 'C' } }
     ]
   },
   penetration_testing: {

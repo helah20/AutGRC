@@ -322,6 +322,11 @@ export const AR_PARAMETER_LABELS = {
   dbAccessReviewFrequency: 'تكرار مراجعة صلاحيات قواعد البيانات',
   dbRestoreTestFrequency: 'تكرار اختبار استعادة قواعد البيانات',
   dbReviewFrequency: 'تكرار مراجعة حماية قواعد البيانات',
+  awarenessReviewFrequency: 'تكرار مراجعة برنامج التوعية',
+  mobileReviewFrequency: 'تكرار مراجعة حماية الأجهزة المحمولة',
+  vmReviewFrequency: 'تكرار مراجعة إدارة الثغرات',
+  monitoringReviewFrequency: 'تكرار مراجعة السجلات والمراقبة',
+  webAppReviewFrequency: 'تكرار مراجعة حماية تطبيقات الويب',
   dbMaskingRule: 'قاعدة تقنيع البيانات',
   // email
   webmailAuthentication: 'التحقق للبريد عبر الويب',

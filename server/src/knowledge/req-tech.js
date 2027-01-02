@@ -974,7 +974,7 @@ export const TECH_DOMAINS = {
 
   endpoint_security: {
     objectives: ['Harden endpoints to a defined baseline.', 'Detect and prevent malicious code.', 'Control removable media and mobile devices.'],
-    parameters: { baselineStandard: 'the approved {{orgName}} hardening baseline derived from the CIS Benchmarks', malwareSignatureUpdate: 'at least daily, with automatic update enabled', edrCoverageTarget: '98% of managed endpoints', mobileEncryption: 'device-level encryption with a passcode and remote wipe capability', removableMediaPolicy: 'blocked by default, with write access permitted only on encrypted approved media', baselineReviewFrequency: 'annually', patchDeploymentSla: '14 days for critical and high severity, 30 days for medium', applicationControlMode: 'allow-listing enforced on servers and on endpoints handling Confidential or Secret information', localAdminRule: 'no standing local administrator rights for standard users, with time-bound elevation through the approved mechanism', diskEncryptionTarget: '100% of portable endpoints', endpointLogForwarding: 'forwarded to the central platform within 5 minutes of generation', unsupportedOsGrace: '90 days before an unsupported operating system must be replaced or formally excepted' },
+    parameters: { mobileReviewFrequency: "annually", baselineStandard: 'the approved {{orgName}} hardening baseline derived from the CIS Benchmarks', malwareSignatureUpdate: 'at least daily, with automatic update enabled', edrCoverageTarget: '98% of managed endpoints', mobileEncryption: 'device-level encryption with a passcode and remote wipe capability', removableMediaPolicy: 'blocked by default, with write access permitted only on encrypted approved media', baselineReviewFrequency: 'annually', patchDeploymentSla: '14 days for critical and high severity, 30 days for medium', applicationControlMode: 'allow-listing enforced on servers and on endpoints handling Confidential or Secret information', localAdminRule: 'no standing local administrator rights for standard users, with time-bound elevation through the approved mechanism', diskEncryptionTarget: '100% of portable endpoints', endpointLogForwarding: 'forwarded to the central platform within 5 minutes of generation', unsupportedOsGrace: '90 days before an unsupported operating system must be replaced or formally excepted' },
     requirements: [
       { key: 'endpoint_hardening', title: 'Endpoint hardening baseline',
         policy: 'Endpoints shall be configured to an approved security baseline before being placed into service.',
@@ -1015,7 +1015,7 @@ export const TECH_DOMAINS = {
         frequency: 'Continuous', kpi: '% of mobile devices accessing corporate data that are enrolled and compliant (target: 100%)',
         risk: 'Corporate data on lost or personally owned devices is accessible with no ability to remove it.', riskRating: 'high',
         evidence: ['Mobile device management enrolment report', 'Compliance policy configuration', 'Remote wipe records'],
-        refs: { 'NCA-ECC': ['2-6', '2-6-1', '2-6-2', '2-6-3', '2-6-3-1', '2-6-3-2', '2-6-3-3', '2-6-3-4', '2-6-4'], 'ISO-27001': ['A.8.1', 'A.6.7'], 'SAMA-CSF': ['3.10'], 'NCA-TCC': ['2-5', '2-5-1-1', '2-5-1-2'], 'NCA-CCC': ['2-5', '2-5-P-1-1', '2-5-P-1-2', '2-5-P-1-3', '2-5-P-1-4', '2-5-T-1-1'], 'NCA-OTCC': ['2-5', '2-5-1-1', '2-5-1-2', '2-5-1-3', '2-5-1-4', '2-5-1-5', '2-5-2'], 'NCA-OSMACC': ['2-4'] , 'NCA-DCC': ['2-3', '2-3-1-1', '2-3-1-2'], 'NCA-CSCC': ['2-5-1-1', '2-5-1-2'], 'NCA-NCNICC': ['2-6-1', '2-6-2', '2-6-3'] } },
+        refs: { 'NCA-ECC': ['2-6', '2-6-1', '2-6-2', '2-6-3', '2-6-3-1', '2-6-3-2', '2-6-3-3', '2-6-3-4'], 'ISO-27001': ['A.8.1', 'A.6.7'], 'SAMA-CSF': ['3.10'], 'NCA-TCC': ['2-5', '2-5-1-1', '2-5-1-2'], 'NCA-CCC': ['2-5', '2-5-P-1-1', '2-5-P-1-2', '2-5-P-1-3', '2-5-P-1-4', '2-5-T-1-1'], 'NCA-OTCC': ['2-5', '2-5-1-1', '2-5-1-2', '2-5-1-3', '2-5-1-4', '2-5-1-5', '2-5-2'], 'NCA-OSMACC': ['2-4'] , 'NCA-DCC': ['2-3', '2-3-1-1', '2-3-1-2'], 'NCA-CSCC': ['2-5-1-1', '2-5-1-2'], 'NCA-NCNICC': ['2-6-1', '2-6-2', '2-6-3'] } },
       { key: 'endpoint_patching', title: 'Endpoint patch currency',
         policy: 'Operating systems and installed software on endpoints shall be maintained at a supported, patched version.',
         standard: 'Security patches shall be deployed within {{patchDeploymentSla}} of vendor release, measured from release rather than from testing completion. Deployment shall be reported by severity with a named owner for the remainder. An operating system that has left vendor support shall be replaced within {{unsupportedOsGrace}} or carry an approved exception with compensating controls. Endpoints that miss consecutive patch cycles shall be investigated rather than counted as non-compliant.',
@@ -1085,7 +1085,17 @@ export const TECH_DOMAINS = {
         frequency: 'Continuous', kpi: '% of hypervisors within the patch service level (target: 100%)',
         risk: 'An attacker on the hypervisor or its console controls every virtual server it hosts at once.', riskRating: 'critical',
         evidence: ['Hypervisor hardening configuration', 'Network design isolating the virtualization management network', 'Console access logs with multi-factor authentication'],
-        refs: { 'NCA-ECC': ['2-3-2', '4-2-3'], 'ISO-27001': ['A.8.9', 'A.8.22'], 'NIST-800-53': ['SC', 'CM'], 'NIST-800-171': ['03.04.02'], 'SAMA-ITGF': ['3.11'] } }
+        refs: { 'NCA-ECC': ['2-3-2', '4-2-3'], 'ISO-27001': ['A.8.9', 'A.8.22'], 'NIST-800-53': ['SC', 'CM'], 'NIST-800-171': ['03.04.02'], 'SAMA-ITGF': ['3.11'] } },
+      { key: 'mobile_review', title: 'Periodic review of mobile device and BYOD protection',
+        policy: 'The implementation of the mobile device and BYOD security requirements shall be reviewed at least annually.',
+        standard: 'Mobile device and BYOD protection shall be reviewed {{mobileReviewFrequency}} against this Standard, covering enrolment coverage against the device inventory, encryption and screen lock enforcement, operating system currency, separation of corporate data in the managed container, and the results of selective wipe tests. Gaps shall be raised as findings with owners and dates. The review results shall be reported to the CISO.',
+        clauseOwners: ['grc_manager', 'grc_manager', 'grc_manager'],
+        guidance: 'Review what the controls produced over the cycle, not what the configuration says they should produce: the two part company quietly.',
+        controlName: 'Mobile device protection review', controlType: 'detective', controlNature: 'administrative',
+        frequency: '{{mobileReviewFrequency}}', kpi: 'Mobile device protection review completed within the cycle (target: yes)',
+        risk: 'Personal devices accumulate corporate data under rules that were last checked when the fleet looked different.', riskRating: 'medium',
+        evidence: ['Review report with findings', 'Finding records with owners and dates'],
+        refs: { 'NCA-ECC': ['2-6-4'], 'ISO-27001': ['A.5.36'], 'NIST-800-53': ['CA'] } }
     ],
     procedureSeed: { steps: [
       { name: 'Build', actor: 'IT Manager', detail: 'Build the endpoint from the approved image and apply {{baselineStandard}}.' },
@@ -1129,13 +1139,14 @@ export const TECH_DOMAINS = {
       raci('Isolate a compromised endpoint', 'Respond', 'A:ciso R:cyber_analyst C:it_manager I:business_owner'),
       raci('Audit endpoint controls', 'Assure', 'C:risk_manager R:internal_auditor C:ciso A:head_internal_audit'),
       raci('Build and administer servers to their baseline', 'Protect', 'A:it_manager R:system_owner C:cyber_analyst'),
-      raci('Secure the virtualization platform', 'Protect', 'A:it_manager R:system_owner C:cyber_analyst I:ciso')
+      raci('Secure the virtualization platform', 'Protect', 'A:it_manager R:system_owner C:cyber_analyst I:ciso'),
+      raci('Mobile device protection review', 'Assure', 'A:ciso R:grc_manager C:internal_auditor')
     ]
   },
 
   application_security: {
     objectives: ['Define security requirements for applications before development or purchase.', 'Test applications for security defects before and after release.', 'Protect production applications from attack.'],
-    parameters: { appTestFrequency: 'before each major release and at least annually', criticalAppFindingSla: '15 days', wafMode: 'blocking mode for internet-facing applications', apiAuthStandard: 'OAuth 2.0 with short-lived tokens, or mutual TLS for service-to-service calls', appInventoryReviewFrequency: 'quarterly' , threatModelTrigger: 'every new application and every material change to authentication, authorisation, or the handling of Confidential or Secret data', sessionStandard: 'tokens invalidated on logout and after {{sessionIdleLimit}}, transmitted only over TLS, and never placed in a URL', sessionIdleLimit: '15 minutes of inactivity', inputValidationRule: 'server-side validation against an allow-list, with output encoding appropriate to the rendering context', dependencyScanFrequency: 'on every build and at least weekly on the released version', secretHandling: 'retrieved at runtime from the approved secrets store, never committed to source or baked into an image' },
+    parameters: { webAppReviewFrequency: "annually", appTestFrequency: 'before each major release and at least annually', criticalAppFindingSla: '15 days', wafMode: 'blocking mode for internet-facing applications', apiAuthStandard: 'OAuth 2.0 with short-lived tokens, or mutual TLS for service-to-service calls', appInventoryReviewFrequency: 'quarterly' , threatModelTrigger: 'every new application and every material change to authentication, authorisation, or the handling of Confidential or Secret data', sessionStandard: 'tokens invalidated on logout and after {{sessionIdleLimit}}, transmitted only over TLS, and never placed in a URL', sessionIdleLimit: '15 minutes of inactivity', inputValidationRule: 'server-side validation against an allow-list, with output encoding appropriate to the rendering context', dependencyScanFrequency: 'on every build and at least weekly on the released version', secretHandling: 'retrieved at runtime from the approved secrets store, never committed to source or baked into an image' },
     requirements: [
       { key: 'app_requirements', title: 'Application security requirements',
         policy: 'Security requirements shall be defined and agreed before an application is developed, purchased or materially changed.',
@@ -1166,7 +1177,7 @@ export const TECH_DOMAINS = {
         frequency: 'Continuous', kpi: '% of internet-facing applications behind a tuned web application firewall in {{wafMode}} (target: 100%)',
         risk: 'Common web attacks reach the application directly, exploiting defects that testing did not find.', riskRating: 'high',
         evidence: ['Web application firewall configuration and mode evidence', 'Application inventory with protection status', 'Application security event forwarding evidence'],
-        refs: { 'NCA-ECC': ['2-15', '2-15-1', '2-15-2', '2-15-3', '2-15-3-1', '2-15-4'], 'ISO-27001': ['A.8.26'], 'CIS-V8': ['16'], 'SAMA-CSF': ['3.6'], 'NCA-CCC': ['2-14', '2-14-P-1-1'], 'NCA-CSCC': ['2-13-3-2'], 'NCA-NCNICC': ['2-15-1-1', '2-15-1-3'] } },
+        refs: { 'NCA-ECC': ['2-15', '2-15-1', '2-15-2', '2-15-3', '2-15-3-1'], 'ISO-27001': ['A.8.26'], 'CIS-V8': ['16'], 'SAMA-CSF': ['3.6'], 'NCA-CCC': ['2-14', '2-14-P-1-1'], 'NCA-CSCC': ['2-13-3-2'], 'NCA-NCNICC': ['2-15-1-1', '2-15-1-3'] } },
       { key: 'app_threat_modelling', title: 'Application threat modelling',
         policy: 'Applications shall be threat modelled before build, so that security requirements come from the design rather than from testing findings.',
         standard: 'A threat model shall be produced for {{threatModelTrigger}}. It shall record the trust boundaries, the data crossing each, the abuse cases considered and the control chosen for each. It shall be reviewed by the Security Architect and revisited when the design changes. Findings from testing shall be traced back to the model so that recurring classes of defect become design rules rather than repeat findings.',
@@ -1216,7 +1227,17 @@ export const TECH_DOMAINS = {
         frequency: '{{appTestFrequency}}', kpi: '% of critical and payment-facing applications with a current independent assessment (target: 100%)',
         risk: 'A payment or critical business flow reaches production with an authorisation or integrity flaw and a direct financial and regulatory consequence.', riskRating: 'critical',
         evidence: ['Independent assessment reports per application', 'Transaction integrity control evidence', 'Recorded risk acceptances with expiry dates'],
-        refs: { 'NCA-CSCC': ['2-12', '2-13', '2-12-2', '2-13-3-1', '2-13-3-3'], 'SAMA-CSF': ['3.12', '3.13'], 'NCA-ECC': ['2-15'], 'ISO-27001': ['A.8.29'], 'NIST-800-53': ['SA-11'], 'AICPA-SOC2': ['PI1.1', 'PI1.2', 'PI1.3', 'PI1.4', 'PI1.5'] } }
+        refs: { 'NCA-CSCC': ['2-12', '2-13', '2-12-2', '2-13-3-1', '2-13-3-3'], 'SAMA-CSF': ['3.12', '3.13'], 'NCA-ECC': ['2-15'], 'ISO-27001': ['A.8.29'], 'NIST-800-53': ['SA-11'], 'AICPA-SOC2': ['PI1.1', 'PI1.2', 'PI1.3', 'PI1.4', 'PI1.5'] } },
+      { key: 'webapp_review', title: 'Periodic review of web application protection',
+        policy: 'The implementation of the web application protection requirements shall be reviewed at least annually.',
+        standard: 'Web application protection shall be reviewed {{webAppReviewFrequency}} against this Standard, covering the application inventory against what is published, firewall coverage and tuning for every internet-facing application, interface authentication, outstanding findings against their service levels, and dependency scanning results. Gaps shall be raised as findings with owners and dates. The review results shall be reported to the CISO.',
+        clauseOwners: ['grc_manager', 'grc_manager', 'grc_manager'],
+        guidance: 'Review what the controls produced over the cycle, not what the configuration says they should produce: the two part company quietly.',
+        controlName: 'Web application protection review', controlType: 'detective', controlNature: 'administrative',
+        frequency: '{{webAppReviewFrequency}}', kpi: 'Web application protection review completed within the cycle (target: yes)',
+        risk: 'An application is published without passing through the controls the Standard assumes every application passes through.', riskRating: 'medium',
+        evidence: ['Review report with findings', 'Finding records with owners and dates'],
+        refs: { 'NCA-ECC': ['2-15-4'], 'ISO-27001': ['A.5.36'], 'NIST-800-53': ['CA'] } }
     ],
     procedureSeed: { steps: [
       { name: 'Define requirements', actor: 'Security Architect', detail: 'Define testable security requirements as acceptance criteria for the application or change.' },
@@ -1257,7 +1278,8 @@ export const TECH_DOMAINS = {
       raci('Enforce application authentication and session handling', 'Protect', 'A:system_owner R:it_manager C:security_architect'),
       raci('Enforce input validation and output handling', 'Protect', 'A:system_owner R:it_manager C:cyber_analyst'),
       raci('Manage third-party components and application secrets', 'Protect', 'A:system_owner R:it_manager C:cyber_analyst'),
-      raci('Approve release with open risk', 'Govern', 'A:ciso R:business_owner C:risk_manager C:grc_manager')
+      raci('Approve release with open risk', 'Govern', 'A:ciso R:business_owner C:risk_manager C:grc_manager'),
+      raci('Web application protection review', 'Assure', 'A:ciso R:grc_manager C:internal_auditor')
     ]
   },
 

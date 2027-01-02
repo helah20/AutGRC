@@ -331,7 +331,7 @@ export const GOVERN_DOMAINS = {
       'Provide role-specific training for higher-risk roles.',
       'Measure behaviour, not only completion.'
     ],
-    parameters: { awarenessFrequency: 'annually for all personnel, with quarterly reinforcement', phishingSimulationFrequency: 'quarterly', trainingCompletionTarget: '95% within 30 days of assignment', phishingReportingTarget: 'above 30% of simulated phishing reported', onboardingDeadline: 'before access to information systems is granted, and no later than 5 business days from the start date', acceptableUseAcknowledgement: 'acknowledged at onboarding and re-acknowledged {{awarenessFrequency}}', teleworkAwareness: 'additional content on home network security, device sharing, physical privacy and approved collaboration tooling', executiveBriefingFrequency: 'semi-annually to executive management and the board'},
+    parameters: { awarenessReviewFrequency: "annually", awarenessFrequency: 'annually for all personnel, with quarterly reinforcement', phishingSimulationFrequency: 'quarterly', trainingCompletionTarget: '95% within 30 days of assignment', phishingReportingTarget: 'above 30% of simulated phishing reported', onboardingDeadline: 'before access to information systems is granted, and no later than 5 business days from the start date', acceptableUseAcknowledgement: 'acknowledged at onboarding and re-acknowledged {{awarenessFrequency}}', teleworkAwareness: 'additional content on home network security, device sharing, physical privacy and approved collaboration tooling', executiveBriefingFrequency: 'semi-annually to executive management and the board'},
     requirements: [
       { key: 'awareness_programme', title: 'Security awareness programme',
         policy: 'All personnel and relevant third parties shall receive cybersecurity awareness training appropriate to their role, on induction and at least annually thereafter.',
@@ -382,7 +382,7 @@ export const GOVERN_DOMAINS = {
         frequency: '{{phishingSimulationFrequency}}', kpi: 'Phishing reporting rate against the target of {{phishingReportingTarget}}',
         risk: 'Training is delivered and recorded while behaviour is unchanged, so the programme reports success it has not achieved.', riskRating: 'medium',
         evidence: ['Effectiveness measurement reports by business area and role', 'Programme revision records traced to measurement and incident causes', 'Repeat susceptibility analysis'],
-        refs: { 'NCA-ECC': ['1-10', '1-10-5'], 'ISO-27001': ['A.6.3'], 'ISO-27002': ['6'], 'NIST-CSF': ['PR.AT'], 'NIST-800-53': ['AT'], 'COBIT-2019': ['APO07'], 'SAMA-BCM': ['2.10'] } },
+        refs: { 'NCA-ECC': ['1-10'], 'ISO-27001': ['A.6.3'], 'ISO-27002': ['6'], 'NIST-CSF': ['PR.AT'], 'NIST-800-53': ['AT'], 'COBIT-2019': ['APO07'], 'SAMA-BCM': ['2.10'] } },
       { key: 'competence_records', title: 'Competence for cybersecurity roles',
         policy: 'The competence required of each role with cybersecurity responsibilities shall be determined, and evidence that role holders meet it shall be retained.',
         standard: 'Required competence shall be documented per role in terms of knowledge, skills and qualifications. Each role holder shall be assessed against it on appointment and when the role changes, and gaps shall be closed through training, mentoring or reassignment with a target date. Records of training, qualifications and assessments shall be retained for the period of the appointment plus 3 years.',
@@ -412,7 +412,17 @@ export const GOVERN_DOMAINS = {
         frequency: '{{executiveBriefingFrequency}}', kpi: '% of scheduled awareness reports delivered to management on cycle (target: 100%)',
         risk: 'Management believes awareness is adequate because nobody has shown them where it is not.', riskRating: 'low',
         evidence: ['Management and board reporting packs with completion and effectiveness data', 'Records of actions agreed and their closure', 'Executive briefing attendance records'],
-        refs: { 'NCA-ECC': ['1-10', '1-2'], 'ISO-27001': ['A.6.3'], 'NIST-CSF': ['PR.AT'], 'COBIT-2019': ['APO07'], 'NIST-800-171': ['03.02.01'] } }
+        refs: { 'NCA-ECC': ['1-10', '1-2'], 'ISO-27001': ['A.6.3'], 'NIST-CSF': ['PR.AT'], 'COBIT-2019': ['APO07'], 'NIST-800-171': ['03.02.01'] } },
+      { key: 'awareness_review', title: 'Periodic review of the awareness programme',
+        policy: 'The implementation of the cybersecurity awareness programme shall be reviewed at least annually.',
+        standard: 'The awareness programme shall be reviewed {{awarenessReviewFrequency}} against this Standard, covering coverage of every population against the personnel record, currency of the material against the current threat picture, completion and simulation results, and whether measured effectiveness is improving between cycles. Gaps shall be raised as findings with owners and dates. The review results shall be reported to the CISO.',
+        clauseOwners: ['grc_manager', 'grc_manager', 'grc_manager'],
+        guidance: 'Review what the controls produced over the cycle, not what the configuration says they should produce: the two part company quietly.',
+        controlName: 'Awareness programme review', controlType: 'detective', controlNature: 'administrative',
+        frequency: '{{awarenessReviewFrequency}}', kpi: 'Awareness programme review completed within the cycle (target: yes)',
+        risk: 'The programme keeps running unchanged while the threats it teaches about move on, and nobody notices it has stopped working.', riskRating: 'medium',
+        evidence: ['Review report with findings', 'Finding records with owners and dates'],
+        refs: { 'NCA-ECC': ['1-10-5'], 'ISO-27001': ['A.5.36'], 'NIST-800-53': ['CA'] } }
     ],
     procedureSeed: { steps: [
       { name: 'Assess need', actor: 'Cybersecurity GRC Manager', detail: 'Identify awareness needs from incident trends, audit findings, regulatory change and role risk.' },
@@ -453,7 +463,8 @@ export const GOVERN_DOMAINS = {
       raci('Measure awareness effectiveness', 'Assure', 'A:grc_manager R:cyber_analyst C:business_owner'),
       raci('Assess competence for cybersecurity roles', 'Assure', 'C:grc_manager R:business_owner A:ciso'),
       raci('Deliver remote working awareness', 'Govern', 'C:grc_manager R:business_owner C:it_manager A:ciso'),
-      raci('Report awareness metrics', 'Govern', 'A:ciso R:grc_manager C:internal_auditor')
+      raci('Report awareness metrics', 'Govern', 'A:ciso R:grc_manager C:internal_auditor'),
+      raci('Awareness programme review', 'Assure', 'A:ciso R:grc_manager C:internal_auditor')
     ]
   },
 

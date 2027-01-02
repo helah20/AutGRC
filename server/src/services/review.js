@@ -335,6 +335,15 @@ const AR_PARAMETER_TOPICS = {
   logRetention: ['حتفاظ', 'سجلات'],
   criticalLogRetention: ['حتفاظ', 'حرج'],
   logReviewFrequency: ['راجع', 'سجلات'],
+  // The review of the controls' implementation, which ECC states per subdomain,
+  // is a different commitment from the review of what the controls produce:
+  // logReviewFrequency reviews the log sources, this reviews whether the
+  // logging requirements are being met. 'تطبيق' keeps the two apart.
+  monitoringReviewFrequency: ['راجع', 'تطبيق'],
+  awarenessReviewFrequency: ['راجع', 'توعية'],
+  mobileReviewFrequency: ['راجع', 'محمول'],
+  vmReviewFrequency: ['راجع', 'ثغرات'],
+  webAppReviewFrequency: ['راجع', 'ويب'],
   logOnboardingSla: ['دراج', 'سجلات'],
   // backup and recovery
   backupRetention: ['حتفاظ', 'احتياطي'],

@@ -4,7 +4,7 @@ import { raci } from './req-helpers.js';
 export const RESILIENCE_DOMAINS = {
   logging_monitoring: {
     objectives: ['Ensure security-relevant events are recorded across all critical systems.', 'Protect log integrity and availability for investigation.', 'Ensure logs are reviewed and retained for the required period.'],
-    parameters: { logRetention: '12 months online and 24 months archived', criticalLogRetention: '24 months online', logReviewFrequency: 'daily for critical sources', timeSyncSource: 'an authoritative internal NTP source synchronised to a national time standard', logCoverageTarget: '95% of critical assets', logIntegrityMethod: 'write-once storage or cryptographic hashing' , privilegedLogDetail: 'the account, the source address, the command or action, the target and the outcome', logOnboardingSla: '10 business days from a system entering service', cloudLogScope: 'control plane, identity, data access and configuration change events for every cloud tenancy', teleworkLogScope: 'remote access gateway authentication, session duration and endpoint posture at connection', logAvailabilityTarget: '99% of expected events received per source per day', logDisposalRule: 'disposed of on schedule, with disposal evidenced, and holds applied where litigation or investigation requires retention'},
+    parameters: { monitoringReviewFrequency: "annually", logRetention: '12 months online and 24 months archived', criticalLogRetention: '24 months online', logReviewFrequency: 'daily for critical sources', timeSyncSource: 'an authoritative internal NTP source synchronised to a national time standard', logCoverageTarget: '95% of critical assets', logIntegrityMethod: 'write-once storage or cryptographic hashing' , privilegedLogDetail: 'the account, the source address, the command or action, the target and the outcome', logOnboardingSla: '10 business days from a system entering service', cloudLogScope: 'control plane, identity, data access and configuration change events for every cloud tenancy', teleworkLogScope: 'remote access gateway authentication, session duration and endpoint posture at connection', logAvailabilityTarget: '99% of expected events received per source per day', logDisposalRule: 'disposed of on schedule, with disposal evidenced, and holds applied where litigation or investigation requires retention'},
     requirements: [
       { key: 'log_sources', title: 'Log source coverage',
         policy: 'Security-relevant events shall be logged on all critical information assets, including privileged activity and remote access.',
@@ -15,7 +15,7 @@ export const RESILIENCE_DOMAINS = {
         frequency: 'Continuous', kpi: 'Log source coverage of critical assets (target: {{logCoverageTarget}})',
         risk: 'An intrusion cannot be reconstructed because the systems involved were never sending logs.', riskRating: 'high',
         evidence: ['Log source inventory reconciled to the asset register', 'Logging configuration evidence per platform', 'Report of sources that stopped reporting'],
-        refs: { 'NCA-ECC': ['2-12-1', '2-12-3', '2-12-2', '2-12-4', '2-12-3-1', '2-12-3-2'], 'ISO-27001': ['A.8.15'], 'CIS-V8': ['8.2'], 'NIST-800-53': ['AU-2'], 'NIST-CSF': ['PR.PS-04'], 'NCA-CSCC': ['2-11-1-1', '2-11-1-2'], 'NCA-NCNICC': ['2-12-1-1', '2-12-2', '2-12-3'], 'NIST-800-171': ['03.03.01', '03.03.02', '03.03.04'], 'HIPAA-SECURITY': ['164.308(a)(5)(ii)(C)'], 'PCI-DSS': ['10'] } },
+        refs: { 'NCA-ECC': ['2-12-1', '2-12-3', '2-12-2', '2-12-3-1', '2-12-3-2'], 'ISO-27001': ['A.8.15'], 'CIS-V8': ['8.2'], 'NIST-800-53': ['AU-2'], 'NIST-CSF': ['PR.PS-04'], 'NCA-CSCC': ['2-11-1-1', '2-11-1-2'], 'NCA-NCNICC': ['2-12-1-1', '2-12-2', '2-12-3'], 'NIST-800-171': ['03.03.01', '03.03.02', '03.03.04'], 'HIPAA-SECURITY': ['164.308(a)(5)(ii)(C)'], 'PCI-DSS': ['10'] } },
       { key: 'log_protection', title: 'Log integrity and protection',
         policy: 'Logs shall be protected against alteration, deletion and unauthorised access.',
         standard: 'Logs shall be forwarded to a central platform in near real time and protected by {{logIntegrityMethod}}. Administrators of a logged system shall not have the ability to modify or delete that system\'s logs on the central platform. Attempted tampering shall generate an alert.',
@@ -95,7 +95,17 @@ export const RESILIENCE_DOMAINS = {
         frequency: '{{logReviewFrequency}}', kpi: '% of defined detection requirements with an active correlation rule (target: 90%)',
         risk: 'Logs are collected and retained while the events within them are never assembled into anything anyone sees.', riskRating: 'high',
         evidence: ['Correlation rule inventory mapped to defined detection requirements', 'Rule performance review records', 'Event context configuration evidence'],
-        refs: { 'SAMA-CSF': ['3.14'], 'NCA-ECC': ['2-12-3', '2-12-3-3', '2-12-3-4'], 'NCA-CSCC': ['2-11'], 'ISO-27001': ['A.8.16', 'A.8.15'], 'ISO-27002': ['8.15'], 'NIST-800-53': ['SI-4', 'AU-6'] } }
+        refs: { 'SAMA-CSF': ['3.14'], 'NCA-ECC': ['2-12-3', '2-12-3-3', '2-12-3-4'], 'NCA-CSCC': ['2-11'], 'ISO-27001': ['A.8.16', 'A.8.15'], 'ISO-27002': ['8.15'], 'NIST-800-53': ['SI-4', 'AU-6'] } },
+      { key: 'monitoring_review', title: 'Periodic review of event monitoring',
+        policy: 'The implementation of the event monitoring requirements shall be reviewed at least annually.',
+        standard: 'The implementation of the event monitoring requirements shall be reviewed {{monitoringReviewFrequency}} against this Standard, covering source coverage against the asset register, ingestion gaps and collection failures, time synchronisation, conformance with the retention periods set, and the coverage and tuning of detection rules. Gaps shall be raised as findings with owners and dates. The review results shall be reported to the CISO.',
+        clauseOwners: ['grc_manager', 'grc_manager', 'grc_manager'],
+        guidance: 'Review what the controls produced over the cycle, not what the configuration says they should produce: the two part company quietly.',
+        controlName: 'Logging and monitoring review', controlType: 'detective', controlNature: 'administrative',
+        frequency: '{{monitoringReviewFrequency}}', kpi: 'Logging and monitoring review completed within the cycle (target: yes)',
+        risk: 'Sources fall out of collection quietly, and the gap is discovered during the investigation that needed them.', riskRating: 'medium',
+        evidence: ['Review report with findings', 'Finding records with owners and dates'],
+        refs: { 'NCA-ECC': ['2-12-4'], 'ISO-27001': ['A.5.36'], 'NIST-800-53': ['CA'] } }
     ],
     procedureSeed: { steps: [
       { name: 'Identify sources', actor: 'Cybersecurity Analyst', detail: 'Identify log sources required for critical assets and reconcile against the asset inventory.' },
@@ -137,7 +147,8 @@ export const RESILIENCE_DOMAINS = {
       raci('Onboard log sources and assure coverage', 'Detect', 'C:grc_manager A:it_manager C:system_owner R:cyber_analyst'),
       raci('Forward cloud and remote access logs centrally', 'Detect', 'A:it_manager R:system_owner C:cyber_analyst'),
       raci('Maintain event correlation rules', 'Detect', 'A:ciso R:cyber_analyst C:grc_manager'),
-      raci('Manage log retention and disposal', 'Operate', 'A:it_manager R:cyber_analyst C:grc_manager')
+      raci('Manage log retention and disposal', 'Operate', 'A:it_manager R:cyber_analyst C:grc_manager'),
+      raci('Logging and monitoring review', 'Assure', 'A:ciso R:grc_manager C:internal_auditor')
     ]
   },
 
