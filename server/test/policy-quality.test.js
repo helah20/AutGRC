@@ -314,3 +314,15 @@ test('a Policy states the organisation\'s own commitments and leaves the officia
     assert.match(statements, language === 'ar' ? /يَرِد النص الرسمي لكل ضابط/ : /official text of each cited regulatory control/);
   }
 });
+
+test('the Arabic OT/ICS documents use the OTCC publication\'s own terms', () => {
+  for (const type of ['policy', 'standard', 'procedure']) {
+    const [doc] = previewPackage({ domainKey: 'ot_security', docTypes: [type], frameworkCodes: ['NCA-OTCC'], org, language: 'ar' }).documents;
+    const text = doc.sections.map((s) => s.body).join('\n');
+    // OTCC says مرفق (facility) and م1–م3; it calls the DMZ المنطقة المحايدة
+    // and the SIS أنظمة معدات السلامة.
+    assert.doesNotMatch(text, /منشأة|منشآت/, `${type}: facility is مرفق, as in OTCC`);
+    assert.doesNotMatch(text, /\bL[123]\b/, `${type}: levels are م1–م3 in Arabic`);
+    assert.doesNotMatch(text, /منزوعة السلاح|السلامة الآلية|قائمة السماح/, `${type}: OTCC's terms for the DMZ, SIS and application whitelisting`);
+  }
+});
